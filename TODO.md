@@ -5,6 +5,10 @@
 
 - [ ] When reviewing a decision there should be an option to edit it which would then open the decision in EDITOR or VISUAL and allow editing before returning to the TUI
 
+- [ ] Plan should be browsable for a project in the TUI, like decisions and observation there needs to be a way from the TUI to edit the document like the proposal for being able to edit decisions from the TUI.
+
+- [ ] Notes should be browsable for a project in the TUI, like decision records, concepts and observations. They also should be a means of editing them from the TUI like the proposal for editing decisions.
+
 ## Bugs
 
 - [x] **`kb record show` and `relates-to` say "no record DR-0013 in the workspace tier" for a record whose file is on disk but not yet *Fixed 2026-11-20 (fix (1), unreleased): `resolveRecordScoped` (`internal/cli/record.go`) looks for `NNNN-*.md` in the tier's decisions directory when the database has no such record and says `DR-NNNN is on disk (PATH) but not ingested; run kb ingest DIR`, exit 1; covers every record verb that resolves a reference. Test: `recordondisk_test.go`. Options (2) and (3) not done.*
