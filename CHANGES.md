@@ -5,6 +5,10 @@ release notes; maintained going forward.
 
 ## v0.0.33 — 2026-11-29
 
+### Additional Changes
+
+- **update release.bash** after much debugging got a simplified release.bash working
+
 ### Added
 
 - **Edit a record, a plan or a note from the interface.** `e` on a proposed record (the Records screens and tab, the Plans tab, or
