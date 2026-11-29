@@ -41,60 +41,57 @@ prefix* matches by prefix. A first word that starts with a dash is read
 as a mistyped option and refused (exit 2); give a dash-leading term
 after –, as in kb search – -x. Later words are text as typed, dashes
 included. Finding nothing is exit 1.
-</dd>
-</dl>
-<p>A first argument with a slash in it says where to look. SCOPE is a
+A first argument with a slash in it says where to look. SCOPE is a
 project name, workspace (the workspace tier only, as for records), the
 workspace directory’s own name as an alias for workspace (a project of
 that name wins), or nothing, which means everywhere. KIND is one of
 records, observations, concepts, documents, sources and projects, or
 nothing for every kind. A project’s sources are those its observations,
 documents and records cite; the workspace tier’s are those cited by
-workspace-tier records and by documents with no project.</p>
-<pre><code>  kb search &quot;exit codes&quot;              every kind, everywhere
-  kb search harvey/ &quot;exit codes&quot;      one project, every kind
-  kb search harvey/records &quot;exit codes&quot;
-  kb search workspace/ &quot;exit codes&quot;   the workspace tier only
-  kb search /records &quot;exit codes&quot;     records in every scope</code></pre>
-<p>A first word with no slash is part of the term, so kb search harvey
+workspace-tier records and by documents with no project.
+<pre><code>kb search &quot;exit codes&quot;              every kind, everywhere
+kb search harvey/ &quot;exit codes&quot;      one project, every kind
+kb search harvey/records &quot;exit codes&quot;
+kb search workspace/ &quot;exit codes&quot;   the workspace tier only
+kb search /records &quot;exit codes&quot;     records in every scope</code></pre>
+A first word with no slash is part of the term, so kb search harvey
 memory is still harvey AND memory. A first argument that looks like a
 scope and is not one is a usage error (exit 2) that names the choices;
-text that contains a slash is given after –.</p>
-<p>A scoped search prints its matches grouped by kind with counts. A
-record is named by its qualified reference (harvey/DR-0004), and a
-concept shows the projects it is in, and a source the projects that cite
-it. At most 50 rows are printed; the line “showing 50 of N” says when
-more matched. With the global -json option it prints one object: scope,
-term, total, counts and results.</p>
-<p>Every search, scoped or not, shows where a hit is. A record hit
-carries its qualified reference and status (“harvey/DR-0004
-(accepted)”), so the next step is kb record show REF. Under a hit, when
-part of the text matched, a line shows that passage with the matched
-words between « and »; for a record it starts with the section the match
-is in, the bold label of the paragraph (“Decision:”), or “title:” when
-it is in the title. In -json the fields are ref, status, passage and
-section (the unscoped list uses the library’s names: Ref, Status,
-Passage, Section). Observations, concepts and projects have no reference
-or status, and a concept or project has no passage.</p>
-<p>A hit also says what supports it (DR-0080). In -json, sources lists
-the works its row cites (id, title, identifier, version, rights,
-retracted, retraction_note, relationship, and the version and hash that
-were read), material gives the file a document or record came from
-(path, checksum, format, ingested_at), and retracted is true when any
-cited work is retracted; an unscoped list carries the same as Sources,
-Material and Retracted. A hit that cites a retracted work ends with
-[retracted source: TITLE], one for each such work. This is a report: a
-retracted citation does not rank a hit lower, higher or out of the
-results.</p>
-<p>A project’s concepts are those tagged on the project, on any of its
+text that contains a slash is given after –.
+A scoped search prints its matches grouped by kind with counts. A record
+is named by its qualified reference (harvey/DR-0004), and a concept
+shows the projects it is in, and a source the projects that cite it. At
+most 50 rows are printed; the line “showing 50 of N” says when more
+matched. With the global -json option it prints one object: scope, term,
+total, counts and results.
+Every search, scoped or not, shows where a hit is. A record hit carries
+its qualified reference and status (“harvey/DR-0004 (accepted)”), so the
+next step is kb record show REF. Under a hit, when part of the text
+matched, a line shows that passage with the matched words between « and
+»; for a record it starts with the section the match is in, the bold
+label of the paragraph (“Decision:”), or “title:” when it is in the
+title. In -json the fields are ref, status, passage and section (the
+unscoped list uses the library’s names: Ref, Status, Passage, Section).
+Observations, concepts and projects have no reference or status, and a
+concept or project has no passage.
+A hit also says what supports it (DR-0080). In -json, sources lists the
+works its row cites (id, title, identifier, version, rights, retracted,
+retraction_note, relationship, and the version and hash that were read),
+material gives the file a document or record came from (path, checksum,
+format, ingested_at), and retracted is true when any cited work is
+retracted; an unscoped list carries the same as Sources, Material and
+Retracted. A hit that cites a retracted work ends with [retracted
+source: TITLE], one for each such work. This is a report: a retracted
+citation does not rank a hit lower, higher or out of the results.
+A project’s concepts are those tagged on the project, on any of its
 observations and on any of its records. Projects are searched at the
 global scope only: workspace/observations and harvey/projects are exit 1
 with the reason, since observations belong to projects and a project has
 no projects inside it. A document is found by its title, its
 front-matter description and its section headings as soon as it is
 ingested, and by its reviewed summaries once they are promoted; a
-section’s body text is not searched.</p>
-<dl>
+section’s body text is not searched.
+</dd>
 <dt>-semantic, -hybrid, -min-score N</dt>
 <dd>
 search by meaning, or by meaning and words together. These need the
@@ -106,9 +103,7 @@ in -semantic and FTS5 syntax in the words half of -hybrid. A TERM of
 plain words that finds fewer than three rows there is also searched for
 any of its words of four letters or more; that re-ranks rows found by
 meaning and adds none. A TERM in FTS5 syntax is never rewritten.
-</dd>
-</dl>
-<p>-semantic ranks each row by how close its best chunk is to TERM and
+-semantic ranks each row by how close its best chunk is to TERM and
 keeps those at or above the cutoff (-min-score, from -1 to 1, 0.35 by
 default, -1 keeps every row). A hit shows the chunk that matched,
 without « » marks, and its score. -hybrid fuses that ranking with the
@@ -119,10 +114,10 @@ refused (exit 2) and an unscoped search covers those four kinds. Output
 is grouped by kind with counts, at most 50 rows, and with -json each
 result has score and chunk (and via for -hybrid). Rows not yet indexed
 cannot be found by meaning; a note on standard error says how many.
-Plain kb search is unchanged.</p>
-<p>Which to use. Plain search needs every word of TERM to appear in a
-row, so a question typed as a sentence finds nothing; it is the right
-tool for a name or an exact word. -semantic is the one for a question.
+Plain kb search is unchanged.
+Which to use. Plain search needs every word of TERM to appear in a row,
+so a question typed as a sentence finds nothing; it is the right tool
+for a name or an exact word. -semantic is the one for a question.
 -hybrid adds the words half to -semantic: it puts a row that both found
 first, and shows rows only the words found. On a labelled set of 34
 queries (written by the same model that wrote the search, and corrected
@@ -133,8 +128,8 @@ given the same queries. With the words half typed as is, -hybrid found
 about the same rows as -semantic; widened to any word when the typed
 words find little, it ranked better on a drafted and a paraphrased set
 and about the same on a larger one (DR-0094). Semantic search is a
-preview.</p>
-<dl>
+preview.
+</dd>
 <dt>summary</dt>
 <dd>
 a formatted overview of every project and its most recent observations

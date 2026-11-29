@@ -107,31 +107,41 @@ because a machine can have more than one workspace. A group opens its
 own menu of the things that need no selection; rows that are not built
 yet are dimmed with the release that brings them, and choosing one
 prints the command that does the same. Projects: Browse shows the
-projects, and opening a project shows its observations, concepts and
-records as tabs with their counts. Records: Browse (newest first) and
-Pending (oldest first) show one line a record, in the scope kb record
-list would use, and a widens it to every scope. Search opens a menu of
-scopes (everywhere, the workspace tier, one row per kind, and the
-project you are in); a row opens a prompt with that scope already typed,
-and the prompt takes what kb search takes: a scope such as
-harvey/records and then the term. The result list is titled with the
+projects, and opening a project shows its observations, concepts,
+records, plans and notes as tabs with their counts. Plans are the
+project’s designs and plans (its records of those kinds, so everything a
+record can do works there); Notes are its documents that live under
+notes/. Both read the database, so a file on disk that is not in it, or
+has changed since, is counted at the top of the tab and i ingests it
+(for plans, as kb ingest does for the design and plans directories; for
+notes, as kb document ingest does for each file). Opening a tab writes
+nothing. Enter reads a plan or a note in the pager and e edits it, as on
+the Records tab; a note can always be edited, and the edit checks only
+that its frontmatter, if it has one, still parses. Records: Browse
+(newest first) and Pending (oldest first) show one line a record, in the
+scope kb record list would use, and a widens it to every scope. Search
+opens a menu of scopes (everywhere, the workspace tier, one row per
+kind, and the project you are in); a row opens a prompt with that scope
+already typed, and the prompt takes what kb search takes: a scope such
+as harvey/records and then the term. The result list is titled with the
 command that does the same. kb search with no term, or with only a
 scope, opens this menu or this prompt on a terminal.</p>
 <p>Keys: the arrow keys or j and k move; Enter opens; / filters the list
 in front of you as you type (Enter keeps the filter, Esc clears it); S
 searches, with the scope of the screen you are on (a project’s tabs
 search that project, a Browse list its kind: concepts, documents or
-sources); o, c and r switch a project’s tabs. q goes back to the screen
-above (the project list to the Projects menu, a group menu to the top
-menu) and quits at the top menu. Esc cancels something in progress, such
-as a search being typed, and does nothing otherwise, so it never closes
-a screen. Ctrl-C quits from anywhere. A line at the bottom of every
-screen lists the keys that apply. While you type in the search prompt
-every key is text, q included, so a term that starts with q works; Esc
-leaves the prompt, and q is a command again afterwards. In the semantic
-build Tab in the prompt switches the next search between words, meaning
-and both, as kb search -semantic and -hybrid rank them, and the prompt
-says which; the plain build has no Tab and no label.</p>
+sources); o, c, r, p and N switch a project’s tabs (observations,
+concepts, records, plans, notes). q goes back to the screen above (the
+project list to the Projects menu, a group menu to the top menu) and
+quits at the top menu. Esc cancels something in progress, such as a
+search being typed, and does nothing otherwise, so it never closes a
+screen. Ctrl-C quits from anywhere. A line at the bottom of every screen
+lists the keys that apply. While you type in the search prompt every key
+is text, q included, so a term that starts with q works; Esc leaves the
+prompt, and q is a command again afterwards. In the semantic build Tab
+in the prompt switches the next search between words, meaning and both,
+as kb search -semantic and -hybrid rank them, and the prompt says which;
+the plain build has no Tab and no label.</p>
 <p>u cuts a link: on a project’s Concepts tab it unlinks the selected
 concept from the project, and on an observation it lists the
 observation’s concept and source links to pick one. Either asks for the
@@ -154,6 +164,19 @@ and by the same function. Esc, q and Ctrl-C back out at either step with
 nothing written. When it writes, the screen says what was done and shows
 the command that does the same, so the interface teaches the command
 line; a move the record’s file now refuses is reported and writes
+nothing.</p>
+<p>e edits a proposed record, from the same screens and from the
+built-in viewer while reading it. The record’s file is copied to a
+draft, $VISUAL (else $EDITOR) runs on the draft with the interface
+suspended, and what is saved is checked: the record must still parse,
+and its id, uuid, project, kind and status must be unchanged (a status
+moves only with s, at a terminal). A draft that passes is shown as a
+diff of the file against it; y writes it to the file and ingests the
+directory, e opens the editor on the draft again, and n, q or Esc
+discard it. If the file changed while the editor was open, nothing is
+overwritten: the draft is saved beside it as NAME.edited and the screen
+says so. An accepted or superseded record is not edited; supersede it
+with u. With neither $VISUAL nor $EDITOR set, e says so and does
 nothing. A record that is superseded has no move to make and says so
 before anything is shown. Accepting is allowed here, since the interface
 is a terminal.</p>
@@ -179,21 +202,26 @@ status (each status is one key), e edits its description and r renames
 it; on an observation e writes a correction (as kb observation update
 does, the new text is a new observation that supersedes the old and the
 original wording is kept); on a concept e renames it. On a record u
-makes the selected record supersede another: you type which one (its
-scope is filled in, so a number is enough), the field refuses what kb
-record supersede refuses (a record that is not there, itself, one in
-another tier), and the confirmation shows both records and that the
-replaced one becomes superseded; both files and the database are
-written. On a record l links it to another with relates_to: you type
-which one (the scope is filled in and can be changed to reach another
-tier), the field refuses itself and a record that is not there, and only
-the selected record’s file and the database are written. A text field
-starts from the current text; Enter accepts it, Ctrl-J starts a new
-line, Ctrl-U clears the line, and Esc cancels. While you type every key
-is text, q included. Each change is made by the command’s own function,
-so a refusal (a rename onto a name that is taken) is the command’s
-refusal, shown on the screen with nothing changed, and a success shows
-the command that does the same.</p>
+makes the selected record supersede another: it asks whether the
+replaced record becomes superseded or keeps its status (kb record
+supersede –partial), then shows the records of the same tier in a list;
+/ filters it by reference or title, Enter chooses, q and Esc cancel. A
+choice that kb record supersede would refuse (itself, a record that is
+not there, one in another tier) is refused on the list with nothing
+changed, and the confirmation shows both records and what happens to the
+replaced one; both files and the database are written. On a record l
+links it to another with relates_to by the same list, which a widens
+from the record’s own tier to every scope; a full reference typed into
+the filter reaches a record that is not listed. A record that already
+links to others is first asked whether to add a link or remove one (kb
+record relates-to –remove); remove lists only the links the record’s own
+file holds. Only the selected record’s file and the database are
+written. A text field starts from the current text; Enter accepts it,
+Ctrl-J starts a new line, Ctrl-U clears the line, and Esc cancels. While
+you type every key is text, q included. Each change is made by the
+command’s own function, so a refusal (a rename onto a name that is
+taken) is the command’s refusal, shown on the screen with nothing
+changed, and a success shows the command that does the same.</p>
 <p>New things are made with a form: the New project…, New observation…,
 New concept…, New source… and New record… rows of the menus, and n on
 the project list (a project), a project’s observations tab (an

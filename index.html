@@ -98,8 +98,23 @@ the command that does the same):</p>
 fields one at a time and ends with <code>y</code>.</li>
 <li><em>Changing</em> (<code>s</code>, <code>e</code>, <code>r</code> on
 a project; <code>e</code> on an observation or concept; <code>u</code>
-on a record to supersede another): the old and new values are shown and
-<code>y</code> confirms.</li>
+on a record to supersede another and <code>l</code> to link it to
+another, each choosing the other record from a filterable list, with a
+partial supersession and removing a link offered): the old and new
+values are shown and <code>y</code> confirms.</li>
+<li><em>Editing</em> (<code>e</code> on a proposed record, a plan or a
+note): the file is copied to a draft and opened in <code>$VISUAL</code>
+or <code>$EDITOR</code>, the draft is checked and shown as a diff, and
+<code>y</code> writes it to the file and ingests it again. A change made
+to the file meanwhile is never overwritten: your version is saved beside
+it as <code>NAME.edited</code>. An accepted record is superseded, not
+edited.</li>
+<li><em>Plans and Notes</em> (a project’s <code>p</code> and
+<code>N</code> tabs, beside Observations, Concepts and Records): a
+project’s designs and plans, and its documents under
+<code>notes/</code>. A line at the top counts the files on disk that are
+not yet ingested or have changed since, and <code>i</code> ingests them;
+Enter reads one and <code>e</code> edits it.</li>
 <li><em>Removing</em> (<code>d</code> on a project, observation,
 concept, record, or a source or document in a Browse list;
 <code>u</code> to cut a link, from a project’s Concepts tab or from an
@@ -251,32 +266,43 @@ skills that wrap the verbs (<code>setup-knowledge-base</code>,
 <code>~/.claude/skills</code>.</p>
 <h2 id="release-notes">Release Notes</h2>
 <ul>
-<li>version: 0.0.32</li>
+<li>version: 0.0.33</li>
 <li>status: active</li>
-<li>released: 2026-11-20</li>
+<li>released: 2026-11-29</li>
 </ul>
-<p>Designs and plans are records, a document is found as soon as it is
-ingested, and the documentation site is readable by a Markdown-web
-browser. <code>kb record new --kind design</code> writes a design brief
-as <code>design/DS-NNNN-slug.md</code> and <code>--kind plan</code> a
-plan as <code>plans/PL-NNNN-slug.md</code>, each with its own prefix and
-numbers; they start <code>proposed</code> and only a person at a
-terminal accepts one, as for a decision (DR-0096).
-<code>kb ingest</code> reads them; <code>project/DS-0001</code> and
-<code>project/PL-0001</code> name them beside
-<code>project/DR-0096</code>. A document used to be searchable only
-after a summary was reviewed: ingest now indexes its title, front-matter
-<code>description</code> (a new <code>documents.description</code>
-column, carried by export, import and merge) and section headings, so
-<code>kb search</code> and, after <code>kb embed</code>,
-<code>kb search -semantic</code> find it at once (DR-0091, DR-0092;
-section text is still not searched). <code>kb record show</code> and the
-other record verbs now say when a record’s file is on disk but not
-ingested. The manual pages start with YAML front matter and the
-documentation is also published as Markdown with a
-<code>/.well-known/toc.opml</code>, so BonBon browsers and cmarkbrowser
-can read it. Requires fountain 1.0.4. The embedding of the document
-entry has not been measured with the real model.</p>
+<p>The interface is a place to author as well as review. <code>e</code>
+edits a proposed record, a plan or a note in <code>$VISUAL</code> or
+<code>$EDITOR</code> on a draft copy, checks it, shows a diff and writes
+it only on <code>y</code>; a change made to the file meanwhile is never
+overwritten. <code>u</code> and <code>l</code> choose the other record
+from a filterable list instead of a typed reference, and offer a partial
+supersession and removing a link. A project has Plans and Notes tabs
+that count the files on disk that are not yet ingested, and
+<code>i</code> ingests them. <code>release.bash</code> offers to publish
+the draft release with <code>gh</code> and carries on to tag the nested
+semantic module.</p>
+<p>v0.0.32 (2026-11-20): Designs and plans are records, a document is
+found as soon as it is ingested, and the documentation site is readable
+by a Markdown-web browser. <code>kb record new --kind design</code>
+writes a design brief as <code>design/DS-NNNN-slug.md</code> and
+<code>--kind plan</code> a plan as <code>plans/PL-NNNN-slug.md</code>,
+each with its own prefix and numbers; they start <code>proposed</code>
+and only a person at a terminal accepts one, as for a decision
+(DR-0096). <code>kb ingest</code> reads them;
+<code>project/DS-0001</code> and <code>project/PL-0001</code> name them
+beside <code>project/DR-0096</code>. A document used to be searchable
+only after a summary was reviewed: ingest now indexes its title,
+front-matter <code>description</code> (a new
+<code>documents.description</code> column, carried by export, import and
+merge) and section headings, so <code>kb search</code> and, after
+<code>kb embed</code>, <code>kb search -semantic</code> find it at once
+(DR-0091, DR-0092; section text is still not searched).
+<code>kb record show</code> and the other record verbs now say when a
+record’s file is on disk but not ingested. The manual pages start with
+YAML front matter and the documentation is also published as Markdown
+with a <code>/.well-known/toc.opml</code>, so BonBon browsers and
+cmarkbrowser can read it. Requires fountain 1.0.4. The embedding of the
+document entry has not been measured with the real model.</p>
 <p>v0.0.31 (2026-11-09): An error is also written to standard output
 under <code>--json</code> as <code>{"error", "class", "code"}</code>
 (workspace DR-0011), <code>kb record relates-to</code>,

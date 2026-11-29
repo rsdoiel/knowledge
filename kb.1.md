@@ -2,8 +2,8 @@
 title: kb
 section: 1
 header: user manual
-footer: version 0.0.32 cdbcbcf
-date: 2026-11-20
+footer: version 0.0.33 3e5ef2b
+date: 2026-11-29
 author: R. S. Doiel
 ---
 

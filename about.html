@@ -19,23 +19,19 @@
 </nav>
 <section id="main-content">
 <h1 id="about-this-software">About this software</h1>
-<h2 id="knowledge-0.0.32">knowledge 0.0.32</h2>
-<p>Prerelease. New: designs and plans are records (DR-0096): kb record
-new –kind design writes design/DS-NNNN-slug.md and –kind plan
-plans/PL-NNNN-slug.md, each with its own prefix and numbers, accepted
-only by a person at a terminal like a decision; ingest reads them. A
-document is found by kb search as soon as it is ingested, by its title,
-front-matter description and section headings (a new
-documents.description column, carried by export, import and merge), and
-by meaning with kb search -semantic after kb embed (DR-0091, DR-0092);
-section text is still not searched. Fixed: kb record show and relates-to
-say when a record file is on disk but not ingested. The man pages start
-with YAML front matter and the documentation site is published as
-Markdown too, with a /.well-known/toc.opml, for BonBon browsers and
-cmarkbrowser. Third-party modules refreshed (fountain v1.0.4);
-release.bash and release.ps1 follow workspace DR-0012 and resume an
-interrupted draft release (DR-0013). Embedding of the document entry has
-not been measured with the real model.</p>
+<h2 id="knowledge-0.0.33">knowledge 0.0.33</h2>
+<p>Prerelease. New in the interface: e edits a proposed record, a plan
+or a note in $VISUAL or $EDITOR on a draft copy, checks it, shows a diff
+and writes it only on y; a change made to the file meanwhile is never
+overwritten (your version is saved beside it as NAME.edited), and an
+accepted record is superseded, not edited. u and l choose the other
+record from a filterable list instead of a typed reference, and offer a
+partial supersession and removing a link. A project has Plans and Notes
+tabs (p and N) that read the database, count design, plan and note files
+on disk that are not yet ingested, and i ingests them. release.bash
+offers to publish the draft release with gh and carries on to tag the
+nested semantic module. Documents are still found by title, description
+and headings, not by section text.</p>
 <h2 id="authors">Authors</h2>
 <ul>
 <li><a href="https://orcid.org/0000-0003-0900-6903">R. S. Doiel</a></li>

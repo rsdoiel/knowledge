@@ -1,13 +1,13 @@
 
 # Action items
 
-- [ ] We need to improve the release process. Probably just integrate the `go release edit` into the sequence so the two levels of the reposities get handle correctly. Otherwise we can abandon the semantic or or turning it into a separate module in it's own github.com/rsdoiel namespace.
+- [x] We need to improve the release process. Probably just integrate the `go release edit` into the sequence so the two levels of the reposities get handle correctly. Otherwise we can abandon the semantic or or turning it into a separate module in it's own github.com/rsdoiel namespace. *Done 2026-11-29 (v0.0.33): `release.bash` offers to publish the draft with `gh release edit --draft=false` and then tags the nested module itself; `semantic` stays nested. Not yet exercised against GitHub: the first real release is its live test.*
 
-- [ ] When reviewing a decision there should be an option to edit it which would then open the decision in EDITOR or VISUAL and allow editing before returning to the TUI
+- [x] When reviewing a decision there should be an option to edit it which would then open the decision in EDITOR or VISUAL and allow editing before returning to the TUI *Done 2026-11-29 (v0.0.33): `e` edits a proposed record on a draft copy, shows a diff and writes it on `y`; accepted records are superseded, not edited.*
 
-- [ ] Plan should be browsable for a project in the TUI, like decisions and observation there needs to be a way from the TUI to edit the document like the proposal for being able to edit decisions from the TUI.
+- [x] Plan should be browsable for a project in the TUI, like decisions and observation there needs to be a way from the TUI to edit the document like the proposal for being able to edit decisions from the TUI. *Done 2026-11-29 (v0.0.33): the project's Plans tab (`p`) lists its designs and plans; `e` edits them. The pre-existing plain plan and design files appear once they are migrated to records.*
 
-- [ ] Notes should be browsable for a project in the TUI, like decision records, concepts and observations. They also should be a means of editing them from the TUI like the proposal for editing decisions.
+- [x] Notes should be browsable for a project in the TUI, like decision records, concepts and observations. They also should be a means of editing them from the TUI like the proposal for editing decisions. *Done 2026-11-29 (v0.0.33): the project's Notes tab (`N`); Enter reads, `e` edits, `i` ingests notes on disk that are not in the database.*
 
 ## Bugs
 

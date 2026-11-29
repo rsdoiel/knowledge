@@ -3,6 +3,39 @@
 Reconstructed for v0.0.1 through v0.0.3 from each tag's `codemeta.json`
 release notes; maintained going forward.
 
+## v0.0.33 — 2026-11-29
+
+### Added
+
+- **Edit a record, a plan or a note from the interface.** `e` on a proposed record (the Records screens and tab, the Plans tab, or
+  while reading it in the built-in viewer) and on a note (the Notes tab) copies the file to a draft, runs `$VISUAL` or `$EDITOR`
+  on the draft with the interface suspended, checks it, and shows a diff; `y` writes it to the file and ingests it again, `e`
+  opens the editor on the draft once more, and `n`, `q` or Esc discard it. A record's draft must still parse and keep its id, uuid,
+  project, kind and status (a status moves only with `s`, at a terminal); a note's frontmatter, if it has any, must still parse.
+  If the file changed while the editor was open nothing is overwritten: the draft is saved beside it as `NAME.edited`, which ingest
+  never reads, and the screen says so. Only a proposed record is edited; accepted, superseded, rejected and cancelled ones are
+  refused (supersede an accepted record instead). Tests: `recordedit_test.go`, `tui_recordedit_test.go`.
+- **Plans and Notes tabs on a project.** A project's tabs are now Observations, Concepts, Records, Plans and Notes (`o`, `c`, `r`,
+  `p`, `N`). Plans lists the project's designs and plans, which are records, so Enter, `s`, `e`, `u`, `l` and `d` work as on the Records
+  tab. Notes lists its documents under `notes/`; Enter reads one and `e` edits it. Both read the database, so a file on disk that is
+  not in it, or has changed since, is counted at the top of the tab and `i` ingests it (the design and plans directories as `kb ingest`
+  does, each note as `kb document ingest` does). Opening a tab writes nothing. The tab strip uses tighter separators, then short
+  names, so five tabs fit in 80 columns. Tests: `tui_plans_notes_test.go`.
+- **`release.bash` publishes the draft with `gh`.** After the upload it asks once whether to publish the draft release
+  (`gh release edit --draft=false`), and on `y` goes straight on to require the new version in `semantic/go.mod` and tag the nested
+  module. Any other answer leaves the draft alone and waits for you to publish it, as before. Test: `TestReleasePublishesDraftWithGh`.
+
+### Changed
+
+- **`u` (supersede) and `l` (link) choose the other record from a list.** A filterable list of records replaces typing a reference:
+  `/` filters by reference or title, Enter chooses, `a` widens a link's list from the record's own tier to every scope, and a full
+  reference typed into the filter still reaches a record that is not listed. `u` first asks whether the replaced record becomes
+  superseded or keeps its status (`kb record supersede --partial`); a record that already has links is asked by `l` whether to add one
+  or remove one (`kb record relates-to --remove`), and remove lists only the links the record's own file holds. The writes are the
+  commands' own functions, so the refusals and exit codes are unchanged. Tests: `tui_picker_test.go`.
+- **The tab legends read `o c r p N tabs`**, and the Records legends gain `e edit`; on an 80-column terminal the longer legend
+  shortens `status`, `supersede` and `delete` to `stat`, `super` and `del`, as the legend already does when it is tight.
+
 ## v0.0.32 — 2026-11-20
 
 ### Added
