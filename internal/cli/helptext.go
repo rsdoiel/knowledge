@@ -181,11 +181,18 @@ written. On the project list s sets a project's status (each status is one key),
 e edits its description and r renames it; on an observation e writes a correction
 (as {app_name} observation update does, the new text is a new observation that
 supersedes the old and the original wording is kept); on a concept e renames it. On a record u makes the selected record
-supersede another: you type which one (its scope is filled in, so a number is
-enough), the field refuses what {app_name} record supersede refuses (a record that
-is not there, itself, one in another tier), and the confirmation shows both records
-and that the replaced one becomes superseded; both files and the database are
-written. On a record l links it to another with relates_to: you type which one (the scope is filled in and can be changed to reach another tier), the field refuses itself and a record that is not there, and only the selected record's file and the database are written. A text field starts from the current text; Enter accepts it, Ctrl-J starts a new
+supersede another: it asks whether the replaced record becomes superseded or keeps
+its status ({app_name} record supersede --partial), then shows the records of the same tier
+in a list; / filters it by reference or title, Enter chooses, q and Esc cancel. A choice
+that {app_name} record supersede would refuse (itself, a record that is not there, one
+in another tier) is refused on the list with nothing changed, and the confirmation
+shows both records and what happens to the replaced one; both files and the database
+are written. On a record l links it to another with relates_to by the same list, which a
+widens from the record's own tier to every scope; a full reference typed into the filter
+reaches a record that is not listed. A record that already links to others is first asked whether
+to add a link or remove one ({app_name} record relates-to --remove); remove lists only the
+links the record's own file holds. Only the selected record's file and the database are
+written. A text field starts from the current text; Enter accepts it, Ctrl-J starts a new
 line, Ctrl-U clears the line, and Esc cancels. While you type every key is text,
 q included. Each change is made by the command's own function, so a refusal (a
 rename onto a name that is taken) is the command's refusal, shown on the screen

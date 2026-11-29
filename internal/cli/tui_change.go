@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
@@ -58,6 +59,11 @@ type changeFlow struct {
 	// which is shown in the field so the person can correct it.
 	validate func(string) ([]string, error)
 	summary  []string // the lines validate returned, shown instead of was/now
+	// hint is shown under the chooser: what each choice does.
+	hint string
+	// afterChoose, when set, is what a chooser's pick leads to (another step, such
+	// as the record picker) instead of the confirmation.
+	afterChoose func(chosen string) (tea.Model, tea.Cmd)
 }
 
 // shellWord quotes a value for the equivalent command line: bare when it is a plain
@@ -230,6 +236,9 @@ func (m *tuiModel) updateChange(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 				if f.chooser.cancelled {
 					return cancel()
 				}
+				if f.afterChoose != nil {
+					return f.afterChoose(f.chooser.chosen)
+				}
 				f.toConfirm(f.chooser.chosen)
 				return m, nil
 			}
@@ -303,6 +312,10 @@ func (m *tuiModel) changeScreen() (string, []string) {
 		body = append(body, "", f.confirm.render())
 	case f.chooser != nil:
 		body = append(body, f.chooser.render())
+		if f.hint != "" {
+			body = append(body, "")
+			body = append(body, wrap(f.hint, 0)...)
+		}
 	default:
 		body = append(body, "was:")
 		body = append(body, indent(f.old)...)
@@ -325,21 +338,55 @@ func (m *tuiModel) changeLegend() string {
 }
 
 // supersedeSelected starts a supersession with the selected record as the new one:
-// the person types which record it replaces, and the field refuses what the command
-// refuses before anything is confirmed.
+// the person chooses whether the replaced record becomes superseded or keeps its
+// status (the command's --partial), then picks the record it replaces from a list
+// of the same tier. The change's own validation refuses what the command refuses
+// before anything is confirmed.
 func (m *tuiModel) supersedeSelected() (tea.Model, tea.Cmd) {
 	ref, ok := m.selectedRecordRef()
 	if !ok {
 		return m, nil
 	}
-	prefix := ref[:strings.Index(ref, "/")+1] // the same scope, so a bare number completes it
-	names := projectNames(m.kb)
-	oldRef := "" // the replaced record's qualified reference, set when the field is accepted
+	from, err := resolveRecordForWrite(m.kb, ref, recordFlags{})
+	if err != nil {
+		m.notice = err.Error()
+		return m, nil
+	}
+	chooser := newChooser(ref, "", []string{"supersede", "partial"})
+	chooser.prompt = ref + " replaces another record:"
 	f := &changeFlow{
 		subject: "record " + ref,
-		old:     prefix,
-		edit:    newEdit(prefix, false, m.cols()-8),
-		note:    "Both records' files and the database are written. The replaced record's status becomes superseded (the command's --partial option, which leaves it, is not offered here).",
+		chooser: chooser,
+		hint: "supersede: the replaced record becomes superseded.\n" +
+			"partial: it keeps its status, for a later record that invalidates one decision inside it.",
+	}
+	f.afterChoose = func(chosen string) (tea.Model, tea.Cmd) {
+		sf := m.supersedeFlow(ref, chosen == "partial")
+		sf.back = f.back
+		return m.beginPicker(&pickerFlow{
+			flow:  sf,
+			title: "Which record does " + ref + " replace?",
+			// A supersession is same-tier only, so there is nothing to widen to.
+			items: func(bool) ([]list.Item, error) { return m.pickerRecords(from, false) },
+		})
+	}
+	return m.beginChange(f)
+}
+
+// supersedeFlow is the supersession of one record over another: validated and
+// described before it is confirmed, written by the command's own function.
+func (m *tuiModel) supersedeFlow(ref string, partial bool) *changeFlow {
+	names := projectNames(m.kb)
+	oldRef := "" // the replaced record's qualified reference, set when the choice is validated
+	flag := ""
+	note := "Both records' files and the database are written. The replaced record's status becomes superseded."
+	if partial {
+		flag = " --partial"
+		note = "Both records' files and the database are written. The replaced record keeps its status; it gains superseded_by."
+	}
+	return &changeFlow{
+		subject: "record " + ref,
+		note:    note,
 		validate: func(v string) ([]string, error) {
 			newer, older, err := resolveSupersession(m.kb, ref, strings.TrimSpace(v), recordFlags{})
 			if err != nil {
@@ -353,40 +400,103 @@ func (m *tuiModel) supersedeSelected() (tea.Model, tea.Cmd) {
 			}
 			n, o := refOf(*newer, names).String(), refOf(*older, names).String()
 			oldRef = o
+			outcome := fmt.Sprintf("%s becomes superseded, by %s.", o, n)
+			if partial {
+				outcome = fmt.Sprintf("%s keeps its status (%s), and gains superseded_by %s.", o, older.Status, n)
+			}
 			return []string{
 				fmt.Sprintf("%s  %s", n, newer.Title),
 				"supersedes",
 				fmt.Sprintf("%s  %s  (%s)", o, older.Title, older.Status),
 				"",
-				fmt.Sprintf("%s becomes superseded, by %s.", o, n),
+				outcome,
 			}, nil
 		},
-		equivalent: func(string) string { return "kb record supersede " + ref + " " + oldRef },
-		describe:   func(string) string { return ref + " supersedes " + oldRef + "; " + oldRef + " is now superseded" },
+		equivalent: func(string) string { return "kb record supersede " + ref + " " + oldRef + flag },
+		describe: func(string) string {
+			if partial {
+				return ref + " supersedes " + oldRef + "; " + oldRef + " keeps its status"
+			}
+			return ref + " supersedes " + oldRef + "; " + oldRef + " is now superseded"
+		},
 		apply: func(string) error {
-			return recordSupersede(m.kb, false, recordFlags{args: []string{ref, oldRef}}, &bytes.Buffer{})
+			return recordSupersede(m.kb, false, recordFlags{args: []string{ref, oldRef}, partial: partial}, &bytes.Buffer{})
 		},
 	}
-	return m.beginChange(f)
 }
 
-// relateSelected starts a relates_to link from the selected record: the person
-// types which record it cites, and the field refuses what `kb record relates-to`
-// refuses before anything is confirmed. The scope is filled in; typing another
-// scope reaches a record in another tier.
+// relateSelected starts a relates_to change on the selected record. A record with
+// no links goes straight to the picker to add one; one that has links is first
+// asked whether to add or remove one, and remove lists only the links its own file
+// holds. The change's own validation refuses what `kb record relates-to` refuses
+// before anything is confirmed. The scope is the record's own tier; a widens it.
 func (m *tuiModel) relateSelected() (tea.Model, tea.Cmd) {
 	ref, ok := m.selectedRecordRef()
 	if !ok {
 		return m, nil
 	}
-	prefix := ref[:strings.Index(ref, "/")+1]
+	from, err := resolveRecordForWrite(m.kb, ref, recordFlags{})
+	if err != nil {
+		m.notice = err.Error()
+		return m, nil
+	}
+	links, err := outgoingLinks(m.kb, from)
+	if err != nil {
+		m.notice = err.Error()
+		return m, nil
+	}
+	add := &pickerFlow{
+		flow:  m.relateFlow(ref, false),
+		title: "Link " + ref + " to which record?",
+		items: func(all bool) ([]list.Item, error) { return m.pickerRecords(from, all) },
+		widen: true,
+	}
+	if len(links) == 0 {
+		add.flow.back = m.state
+		return m.beginPicker(add)
+	}
+	chooser := newChooser(ref, "", []string{"add", "remove"})
+	chooser.prompt = fmt.Sprintf("%s links to %d record(s):", ref, len(links))
+	f := &changeFlow{subject: "record " + ref, chooser: chooser}
+	f.afterChoose = func(chosen string) (tea.Model, tea.Cmd) {
+		if chosen == "add" {
+			add.flow.back = f.back
+			return m.beginPicker(add)
+		}
+		names := projectNames(m.kb)
+		rm := &pickerFlow{
+			flow:  m.relateFlow(ref, true),
+			title: "Remove which of " + ref + "'s links?",
+			items: func(bool) ([]list.Item, error) {
+				items := make([]list.Item, len(links))
+				for i, r := range links {
+					items[i] = scopedRecordItem{toEntry(r, names)}
+				}
+				return items, nil
+			},
+		}
+		rm.flow.back = f.back
+		return m.beginPicker(rm)
+	}
+	return m.beginChange(f)
+}
+
+// relateFlow is adding a relates_to link from a record to another, or removing one:
+// validated and described before it is confirmed, written by the command's own
+// function. Only the record's own file and the database are written.
+func (m *tuiModel) relateFlow(ref string, remove bool) *changeFlow {
 	names := projectNames(m.kb)
 	targetRef := ""
-	f := &changeFlow{
+	flag, note := "", "Only this record's file and the database are written; the link reads the same from both ends."
+	verb := "relates to"
+	if remove {
+		flag = " --remove"
+		note = "Only this record's file and the database are written; the other record is not changed."
+		verb = "no longer relates to"
+	}
+	return &changeFlow{
 		subject: "record " + ref,
-		old:     prefix,
-		edit:    newEdit(prefix, false, m.cols()-8),
-		note:    "Only this record's file and the database are written; the link reads the same from both ends. The command's --remove option is not offered here.",
+		note:    note,
 		validate: func(v string) ([]string, error) {
 			from, err := resolveRecordForWrite(m.kb, ref, recordFlags{})
 			if err != nil {
@@ -405,15 +515,14 @@ func (m *tuiModel) relateSelected() (tea.Model, tea.Cmd) {
 			targetRef = refOf(*to, names).String()
 			return []string{
 				fmt.Sprintf("%s  %s", refOf(*from, names), from.Title),
-				"relates to",
+				verb,
 				fmt.Sprintf("%s  %s  (%s)", targetRef, to.Title, to.Status),
 			}, nil
 		},
-		equivalent: func(string) string { return "kb record relates-to " + ref + " " + targetRef },
-		describe:   func(string) string { return ref + " relates to " + targetRef },
+		equivalent: func(string) string { return "kb record relates-to " + ref + " " + targetRef + flag },
+		describe:   func(string) string { return ref + " " + verb + " " + targetRef },
 		apply: func(string) error {
-			return recordRelatesTo(m.kb, false, recordFlags{args: []string{ref, targetRef}}, &bytes.Buffer{})
+			return recordRelatesTo(m.kb, false, recordFlags{args: []string{ref, targetRef}, remove: remove}, &bytes.Buffer{})
 		},
 	}
-	return m.beginChange(f)
 }

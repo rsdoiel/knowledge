@@ -43,6 +43,7 @@ const (
 	viewUnlink      // the links of one observation, to pick one to cut
 	viewPick        // a checklist of proposals to accept, with nothing selected
 	viewRecordEdit  // a record's draft after the editor: its diff, then y applies it
+	viewPicker      // a filterable list of records to choose the other end of a link or supersession
 )
 
 // tuiStart says where the TUI opens: the top menu by default, or deep in the
@@ -182,6 +183,8 @@ type tuiModel struct {
 	unlinkObs       int64                     // the observation whose links it lists
 	pick            *pickFlow                 // the checklist in progress, in viewPick
 	edit            *recordEdit               // the record edit in progress, in viewRecordEdit
+	picker          *pickerFlow               // the record picker in progress, in viewPicker
+	pickList        list.Model                // the picker's records, in viewPicker
 	browseKind      string                    // what it lists: concept, source or document
 	filters         map[viewState]*listFilter // the filter of each list that has one in force
 	unit            *summaryUnit              // the summary unit in progress, in viewSummary
@@ -331,6 +334,7 @@ var viewStateNames = map[viewState]string{
 	viewReview:       "viewReview",
 	viewText:         "viewText",
 	viewRecordEdit:   "viewRecordEdit",
+	viewPicker:       "viewPicker",
 	viewRemove:       "viewRemove",
 	viewChange:       "viewChange",
 	viewForm:         "viewForm",
@@ -493,6 +497,8 @@ func (m *tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.updatePick(msg)
 		case viewRecordEdit:
 			return m.updateRecordEdit(msg)
+		case viewPicker:
+			return m.updatePicker(msg)
 		default:
 			return m.updateProjects(msg)
 		}
@@ -1124,7 +1130,7 @@ func (m *tuiModel) canSearchFromHere() bool {
 		return false
 	}
 	switch m.state {
-	case viewText, viewReview, viewPlan, viewRemove, viewForm, viewChange, viewCommand, viewSummary, viewPick, viewRecordEdit:
+	case viewText, viewReview, viewPlan, viewRemove, viewForm, viewChange, viewCommand, viewSummary, viewPick, viewRecordEdit, viewPicker:
 		return false
 	}
 	return true
@@ -1497,6 +1503,8 @@ func (m *tuiModel) legendFull() string {
 		return m.pickLegend()
 	case viewRecordEdit:
 		return m.recordEditLegend()
+	case viewPicker:
+		return m.pickerLegend()
 	case viewReviewQueue:
 		return move + "   Enter summarise   " + m.scopeKey() + "   S search   : command   q back"
 	case viewPlan:
@@ -1596,6 +1604,8 @@ func (m *tuiModel) screenBody() (string, []string) {
 		return m.pickScreen()
 	case viewRecordEdit:
 		return m.recordEditScreen()
+	case viewPicker:
+		return m.pickList.Title, m.filteredLines(viewPicker)
 	case viewReviewQueue:
 		return m.queueList.Title, m.filteredLines(viewReviewQueue)
 	case viewObservations:
