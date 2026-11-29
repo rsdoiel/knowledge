@@ -144,6 +144,17 @@ as kb record set-status REF does, and by the same function. Esc, q and Ctrl-C
 back out at either step with nothing written. When it writes, the screen says what
 was done and shows the command that does the same, so the interface teaches the
 command line; a move the record's file now refuses is reported and writes nothing.
+
+e edits a proposed record, from the same screens and from the built-in viewer while
+reading it. The record's file is copied to a draft, $VISUAL (else $EDITOR) runs on
+the draft with the interface suspended, and what is saved is checked: the record
+must still parse, and its id, uuid, project, kind and status must be unchanged (a
+status moves only with s, at a terminal). A draft that passes is shown as a diff of
+the file against it; y writes it to the file and ingests the directory, e opens the
+editor on the draft again, and n, q or Esc discard it. If the file changed while
+the editor was open, nothing is overwritten: the draft is saved beside it as
+NAME.edited and the screen says so. An accepted or superseded record is not edited;
+supersede it with u. With neither $VISUAL nor $EDITOR set, e says so and does nothing.
 A record that is superseded has no move to make and says so before anything is
 shown. Accepting is allowed here, since the interface is a terminal.
 

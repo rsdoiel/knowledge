@@ -42,6 +42,7 @@ const (
 	viewBrowse      // a Browse list of concepts, sources or documents: Enter shows the item
 	viewUnlink      // the links of one observation, to pick one to cut
 	viewPick        // a checklist of proposals to accept, with nothing selected
+	viewRecordEdit  // a record's draft after the editor: its diff, then y applies it
 )
 
 // tuiStart says where the TUI opens: the top menu by default, or deep in the
@@ -180,6 +181,7 @@ type tuiModel struct {
 	unlinkList      list.Model                // an observation's links, in viewUnlink
 	unlinkObs       int64                     // the observation whose links it lists
 	pick            *pickFlow                 // the checklist in progress, in viewPick
+	edit            *recordEdit               // the record edit in progress, in viewRecordEdit
 	browseKind      string                    // what it lists: concept, source or document
 	filters         map[viewState]*listFilter // the filter of each list that has one in force
 	unit            *summaryUnit              // the summary unit in progress, in viewSummary
@@ -328,6 +330,7 @@ var viewStateNames = map[viewState]string{
 	viewRecordScope:  "viewRecordScope",
 	viewReview:       "viewReview",
 	viewText:         "viewText",
+	viewRecordEdit:   "viewRecordEdit",
 	viewRemove:       "viewRemove",
 	viewChange:       "viewChange",
 	viewForm:         "viewForm",
@@ -488,6 +491,8 @@ func (m *tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.updateUnlink(msg)
 		case viewPick:
 			return m.updatePick(msg)
+		case viewRecordEdit:
+			return m.updateRecordEdit(msg)
 		default:
 			return m.updateProjects(msg)
 		}
@@ -818,6 +823,8 @@ func (m *tuiModel) updateRecordScope(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.showSelected("read")
 	case "s":
 		return m.showSelected("status")
+	case "e":
+		return m.editSelected()
 	case "u":
 		return m.supersedeSelected()
 	case "l":
@@ -1011,6 +1018,8 @@ func (m *tuiModel) updateRecords(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.showSelected("read")
 	case "s":
 		return m.showSelected("status")
+	case "e":
+		return m.editSelected()
 	case "u":
 		return m.supersedeSelected()
 	case "l":
@@ -1115,7 +1124,7 @@ func (m *tuiModel) canSearchFromHere() bool {
 		return false
 	}
 	switch m.state {
-	case viewText, viewReview, viewPlan, viewRemove, viewForm, viewChange, viewCommand, viewSummary, viewPick:
+	case viewText, viewReview, viewPlan, viewRemove, viewForm, viewChange, viewCommand, viewSummary, viewPick, viewRecordEdit:
 		return false
 	}
 	return true
@@ -1412,7 +1421,8 @@ func (m *tuiModel) legend() string {
 
 /** fitLegend shortens a legend that is wider than the room it has, so the frame
  * does not cut the last key off: it tries two spaces between the keys, then drops
- * the movement hint, which every screen shares and a person already knows.
+ * the movement hint, which every screen shares and a person already knows, then
+ * the link key, then shortens words.
  *
  * Parameters:
  *   legend (string) — the keys, separated by three spaces
@@ -1468,7 +1478,7 @@ func (m *tuiModel) legendFull() string {
 		}
 		return move + "   Enter open   S search   : command   q back"
 	case viewRecordScope:
-		return move + "   Enter read   s status   u supersede   l link   d delete   " + m.scopeKey() + "   S search   q back"
+		return move + "   Enter read   s status   e edit   u supersede   l link   d delete   " + m.scopeKey() + "   S search   q back"
 	case viewRemove:
 		return "Esc cancel   Enter delete (only when the name matches)   Ctrl-C quit"
 	case viewChange:
@@ -1485,6 +1495,8 @@ func (m *tuiModel) legendFull() string {
 		return move + "   Enter choose   S search   q back"
 	case viewPick:
 		return m.pickLegend()
+	case viewRecordEdit:
+		return m.recordEditLegend()
 	case viewReviewQueue:
 		return move + "   Enter summarise   " + m.scopeKey() + "   S search   : command   q back"
 	case viewPlan:
@@ -1494,7 +1506,7 @@ func (m *tuiModel) legendFull() string {
 	case viewText:
 		return m.textLegend()
 	case viewRecords:
-		return move + "   Enter read   s status   u supersede   l link   d delete   o c r tabs   S search   q back"
+		return move + "   Enter read   s status   e edit   u supersede   l link   d delete   o c r tabs   S search   q back"
 	case viewObservations, viewConcepts:
 		if m.state == viewObservations {
 			return move + "   Enter show   n new   e edit   u unlink   d delete   o c r tabs   S search   q back"
@@ -1582,6 +1594,8 @@ func (m *tuiModel) screenBody() (string, []string) {
 		return m.unlinkList.Title, m.filteredLines(viewUnlink)
 	case viewPick:
 		return m.pickScreen()
+	case viewRecordEdit:
+		return m.recordEditScreen()
 	case viewReviewQueue:
 		return m.queueList.Title, m.filteredLines(viewReviewQueue)
 	case viewObservations:

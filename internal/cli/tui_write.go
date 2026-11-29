@@ -204,6 +204,12 @@ func (m *tuiModel) updateText(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.afterPager(m.textPurpose)
 	case "esc":
 		return m, nil
+	case "e":
+		// Reading a record, e edits it; a status review is not an edit.
+		if m.textPurpose == "read" && m.reviewRef != "" {
+			return m.startRecordEdit(m.reviewRef, m.reviewBack)
+		}
+		return m, nil
 	case "g":
 		m.text.GotoTop()
 		return m, nil
@@ -430,7 +436,7 @@ func (m *tuiModel) textLegend() string {
 	if m.textPurpose == "status" {
 		return keys + "   q continue to choose a status"
 	}
-	return keys + "   q back"
+	return keys + "   e edit   q back"
 }
 
 // textScreen is the built-in viewer's screen.

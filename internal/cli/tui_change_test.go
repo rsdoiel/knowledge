@@ -472,8 +472,8 @@ func TestChange_ASupersessionCanBeCancelledAtEveryStep(t *testing.T) {
 func TestChange_TheLegendsOfferSupersede(t *testing.T) {
 	fakePagerSeam(t)
 	m, _ := writeModel(t)
-	if !strings.Contains(m.View().Content, "u supersede") {
-		t.Errorf("the Records screen legend lacks u supersede:\n%s", m.View().Content)
+	if !strings.Contains(m.View().Content, "u super") {
+		t.Errorf("the Records screen legend lacks u super:\n%s", m.View().Content)
 	}
 }
 

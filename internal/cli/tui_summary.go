@@ -242,6 +242,9 @@ func stripComments(s string) string {
 
 // handleEditorDone takes what the external editor left in its file.
 func (m *tuiModel) handleEditorDone(msg editorDoneMsg) (tea.Model, tea.Cmd) {
+	if m.edit != nil && m.edit.waiting {
+		return m.finishEditor(msg)
+	}
 	u := m.unit
 	if u == nil || m.state != viewSummary || u.tmp == "" {
 		return m, nil

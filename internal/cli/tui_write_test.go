@@ -125,7 +125,7 @@ func TestWrite_EnterReadsTheRecordInThePagerAndWritesNothing(t *testing.T) {
 func TestWrite_TheLegendOffersReadAndStatus(t *testing.T) {
 	m, _ := writeModel(t)
 	// This model starts with every scope shown, so the scope key offers to narrow.
-	for _, want := range []string{"Enter read", "s status", "a this scope", "q back"} {
+	for _, want := range []string{"Enter read", "s stat", "a this scope", "q back"} {
 		if !strings.Contains(m.View().Content, want) {
 			t.Errorf("the legend lacks %q:\n%s", want, m.View().Content)
 		}
@@ -319,7 +319,7 @@ func TestWrite_TheProjectRecordsTabHasTheSameKeys(t *testing.T) {
 	if pm.state != viewRecords {
 		t.Fatalf("state = %s, want the Records tab", viewStateNames[pm.state])
 	}
-	for _, want := range []string{"Enter read", "s status"} {
+	for _, want := range []string{"Enter read", "s stat"} {
 		if !strings.Contains(pm.View().Content, want) {
 			t.Errorf("the Records tab legend lacks %q:\n%s", want, pm.View().Content)
 		}

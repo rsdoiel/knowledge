@@ -328,20 +328,20 @@ func TestRemove_ARecordWhoseFileIsGoneNamesWhatPointsAtIt(t *testing.T) {
 
 func TestRemove_TheLegendsOfferDeleteWhereItWorks(t *testing.T) {
 	m := removeModel(t)
-	if !strings.Contains(m.View().Content, "d delete") {
-		t.Errorf("the project list legend lacks d delete:\n%s", m.View().Content)
+	if !strings.Contains(m.View().Content, "d del") {
+		t.Errorf("the project list legend lacks d del:\n%s", m.View().Content)
 	}
 	selectProject(t, m, "alpha")
 	m, _ = press(t, m, keyEnter)
 	for _, state := range []viewState{viewObservations, viewConcepts, viewRecords} {
 		m.setState(state)
-		if !strings.Contains(m.View().Content, "d delete") {
-			t.Errorf("%s: the legend lacks d delete:\n%s", viewStateNames[state], m.View().Content)
+		if !strings.Contains(m.View().Content, "d del") {
+			t.Errorf("%s: the legend lacks d del:\n%s", viewStateNames[state], m.View().Content)
 		}
 	}
 	w, _ := writeModel(t)
-	if !strings.Contains(w.View().Content, "d delete") {
-		t.Errorf("the Records screen legend lacks d delete:\n%s", w.View().Content)
+	if !strings.Contains(w.View().Content, "d del") {
+		t.Errorf("the Records screen legend lacks d del:\n%s", w.View().Content)
 	}
 }
 
