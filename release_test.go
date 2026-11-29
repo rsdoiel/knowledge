@@ -362,3 +362,237 @@ func TestReleasePublishesDraftWithGh(t *testing.T) {
 		t.Errorf("answered n: exit %d, release edit calls %v, output:\n%s", code, got, out)
 	}
 }
+
+// ─── the nested module: retry and restart ────────────────────────────────────
+
+// fakeGo stands in for go in the nested release. `go get` fails FAKE_GO_FAILS times
+// (as the Go proxy does until it has a new tag) and then, like the real one, writes
+// the requirement into go.mod and go.sum. `go env GOVERSION` answers; every other
+// call (mod tidy, vet, build, list, install) succeeds. Each call is logged.
+const fakeGo = `#!/bin/sh
+echo "$*" >> "$FAKE_GO_LOG"
+case "$1" in
+env) echo go1.27.0 ;;
+get)
+	n=$(cat "$FAKE_GO_COUNT" 2>/dev/null || echo 0); n=$((n + 1)); echo $n > "$FAKE_GO_COUNT"
+	if [ "$n" -le "${FAKE_GO_FAILS:-0}" ]; then
+		echo "verifying module: 404 Not Found" >&2
+		exit 1
+	fi
+	ver="${2##*@}"
+	sed -i "s#\(github.com/rsdoiel/knowledge \)v[0-9.]*#\1$ver#" go.mod
+	grep -q "knowledge $ver " go.sum 2>/dev/null || echo "github.com/rsdoiel/knowledge $ver h1:fake=" >> go.sum
+	;;
+esac
+exit 0
+`
+
+// nestedRepo is a pushed repository with a root module, a nested semantic module
+// still requiring the previous version, and the root tag v9.9.9 on origin: the
+// state after the root release is published.
+type nestedRepo struct {
+	*releaseRepo
+	goLog, goCount string
+}
+
+func newNestedRepo(t *testing.T) *nestedRepo {
+	t.Helper()
+	r := newReleaseRepo(t)
+	if err := os.MkdirAll(filepath.Join(r.dir, "semantic"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r.write("go.mod", "module github.com/rsdoiel/knowledge\n\ngo 1.27\n", 0o644)
+	r.write("codemeta.json", `{"version": "9.9.9", "releaseNotes": "Notes.", "softwareRequirements": ["Go >= 1.27"]}`, 0o644)
+	r.write(filepath.Join("semantic", "go.mod"), "module github.com/rsdoiel/knowledge/semantic\n\ngo 1.27\n\nrequire (\n\tgithub.com/rsdoiel/knowledge v9.9.8\n)\n", 0o644)
+	r.git(r.dir, "add", "-A")
+	r.git(r.dir, "commit", "-q", "-m", "nested")
+	r.git(r.dir, "push", "-q", "origin", "main")
+	r.git(r.dir, "tag", "v9.9.9")
+	r.git(r.dir, "push", "-q", "origin", "v9.9.9")
+	n := &nestedRepo{releaseRepo: r, goLog: filepath.Join(filepath.Dir(r.dir), "go.log"), goCount: filepath.Join(filepath.Dir(r.dir), "go.count")}
+	bin := filepath.Join(filepath.Dir(r.dir), "bin")
+	if err := os.WriteFile(filepath.Join(bin, "go"), []byte(fakeGo), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("FAKE_GO_LOG", n.goLog)
+	t.Setenv("FAKE_GO_COUNT", n.goCount)
+	t.Setenv("PROXY_SECONDS", "0")
+	return n
+}
+
+func (n *nestedRepo) goGets() int {
+	b, _ := os.ReadFile(n.goLog)
+	c := 0
+	for _, l := range strings.Split(string(b), "\n") {
+		if strings.HasPrefix(l, "get ") {
+			c++
+		}
+	}
+	return c
+}
+
+func (n *nestedRepo) originHas(ref string) string {
+	out := n.git(n.dir, "ls-remote", "origin", ref)
+	f := strings.Fields(out)
+	if len(f) == 0 {
+		return ""
+	}
+	return f[0]
+}
+
+func (n *nestedRepo) requires() string {
+	b, _ := os.ReadFile(filepath.Join(n.dir, "semantic", "go.mod"))
+	for _, l := range strings.Split(string(b), "\n") {
+		if strings.Contains(l, "github.com/rsdoiel/knowledge ") {
+			return strings.Fields(l)[len(strings.Fields(l))-1]
+		}
+	}
+	return ""
+}
+
+func (n *nestedRepo) head() string { return strings.TrimSpace(n.git(n.dir, "rev-parse", "HEAD")) }
+
+/** TestReleaseNested_RetriesGoGetUntilTheProxyHasTheTag: the Go proxy learns a new
+ * tag a little after it is pushed, so `go get` fails for a while. The script retries
+ * that command itself, then commits, pushes and tags, with nothing for the person to
+ * do in between.
+ */
+func TestReleaseNested_RetriesGoGetUntilTheProxyHasTheTag(t *testing.T) {
+	n := newNestedRepo(t)
+	t.Setenv("FAKE_GO_FAILS", "2")
+	t.Setenv("PROXY_TRIES", "5")
+	out, code, _ := n.release("y\n", "--nested")
+	if code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	if got := n.goGets(); got != 3 {
+		t.Errorf("go get ran %d times, want 3 (two failures, then success)", got)
+	}
+	if n.requires() != "v9.9.9" {
+		t.Errorf("semantic/go.mod requires %q, want v9.9.9", n.requires())
+	}
+	if got := n.originHas("refs/heads/main"); got != n.head() {
+		t.Errorf("origin main is %s, HEAD is %s: the go.mod commit was not pushed", got, n.head())
+	}
+	if n.originHas("refs/tags/semantic/v9.9.9") != n.head() {
+		t.Errorf("semantic/v9.9.9 is not on origin at HEAD:\n%s", out)
+	}
+	if !strings.Contains(n.git(n.dir, "log", "-1", "--format=%s"), "semantic: require github.com/rsdoiel/knowledge v9.9.9") {
+		t.Error("the commit message is not the require commit")
+	}
+}
+
+/** TestReleaseNested_GivesUpAfterTheTriesAndLeavesNothingToUndo: if the proxy never
+ * has the tag the script stops with the error go printed and says how to resume,
+ * having changed nothing: the tree is clean, nothing is committed or tagged.
+ */
+func TestReleaseNested_GivesUpAfterTheTriesAndLeavesNothingToUndo(t *testing.T) {
+	n := newNestedRepo(t)
+	t.Setenv("FAKE_GO_FAILS", "99")
+	t.Setenv("PROXY_TRIES", "3")
+	before := n.head()
+	out, code, _ := n.release("y\n", "--nested")
+	if code == 0 {
+		t.Fatalf("exit 0 though go get never worked:\n%s", out)
+	}
+	for _, want := range []string{"404 Not Found", "--nested"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the output lacks %q:\n%s", want, out)
+		}
+	}
+	if got := n.goGets(); got != 3 {
+		t.Errorf("go get ran %d times, want 3", got)
+	}
+	if n.head() != before || n.requires() != "v9.9.8" {
+		t.Errorf("something changed: HEAD %s -> %s, requires %s", before, n.head(), n.requires())
+	}
+	if st := n.git(n.dir, "status", "--porcelain", "--untracked-files=no"); st != "" {
+		t.Errorf("the tree is not clean after giving up:\n%s", st)
+	}
+	if n.originHas("refs/tags/semantic/v9.9.9") != "" {
+		t.Error("the nested tag was pushed")
+	}
+}
+
+/** TestReleaseNested_RestartsAtEveryPoint: the script can be run again after any
+ * interruption. Each case starts from what an earlier run would have left.
+ */
+func TestReleaseNested_RestartsAtEveryPoint(t *testing.T) {
+	commitRequire := func(n *nestedRepo) {
+		n.write(filepath.Join("semantic", "go.mod"), "module github.com/rsdoiel/knowledge/semantic\n\ngo 1.27\n\nrequire (\n\tgithub.com/rsdoiel/knowledge v9.9.9\n)\n", 0o644)
+		n.write(filepath.Join("semantic", "go.sum"), "github.com/rsdoiel/knowledge v9.9.9 h1:fake=\n", 0o644)
+		n.git(n.dir, "add", "-A")
+		n.git(n.dir, "commit", "-q", "-m", "semantic: require github.com/rsdoiel/knowledge v9.9.9")
+	}
+	for name, c := range map[string]struct {
+		setup func(*nestedRepo)
+	}{
+		"the require commit was made but not pushed": {commitRequire},
+		"the require commit is pushed, nothing tagged": {func(n *nestedRepo) {
+			commitRequire(n)
+			n.git(n.dir, "push", "-q", "origin", "main")
+		}},
+		"the tag was made here but not pushed": {func(n *nestedRepo) {
+			commitRequire(n)
+			n.git(n.dir, "push", "-q", "origin", "main")
+			n.git(n.dir, "tag", "semantic/v9.9.9")
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			n := newNestedRepo(t)
+			c.setup(n)
+			out, code, _ := n.release("y\n", "--nested")
+			if code != 0 {
+				t.Fatalf("exit %d:\n%s", code, out)
+			}
+			if got := n.originHas("refs/heads/main"); got != n.head() {
+				t.Errorf("origin main is %s, HEAD %s: the commit was left unpushed", got, n.head())
+			}
+			if n.originHas("refs/tags/semantic/v9.9.9") != n.head() {
+				t.Errorf("semantic/v9.9.9 is not on origin at HEAD:\n%s", out)
+			}
+		})
+	}
+}
+
+func TestReleaseNested_AlreadyDoneIsAFinishedRunNotAnError(t *testing.T) {
+	n := newNestedRepo(t)
+	if out, code, _ := n.release("y\n", "--nested"); code != 0 {
+		t.Fatalf("first run: exit %d:\n%s", code, out)
+	}
+	head, tag := n.head(), n.originHas("refs/tags/semantic/v9.9.9")
+	n.goGets()
+	os.Remove(n.goLog)
+	out, code, _ := n.release("y\n", "--nested")
+	if code != 0 || !strings.Contains(out, "already") {
+		t.Errorf("second run: exit %d, output:\n%s", code, out)
+	}
+	if n.head() != head || n.originHas("refs/tags/semantic/v9.9.9") != tag {
+		t.Error("the second run changed something")
+	}
+	if got := n.goGets(); got != 0 {
+		t.Errorf("a finished release ran go get %d times", got)
+	}
+}
+
+func TestReleaseNested_ATagWhoseGoModIsWrongIsReportedNotTrusted(t *testing.T) {
+	n := newNestedRepo(t)
+	// semantic/v9.9.9 exists on origin but its go.mod still requires v9.9.8.
+	n.git(n.dir, "tag", "semantic/v9.9.9")
+	n.git(n.dir, "push", "-q", "origin", "semantic/v9.9.9")
+	out, code, _ := n.release("y\n", "--nested")
+	if code == 0 || !strings.Contains(out, "v9.9.8") {
+		t.Errorf("exit %d; a tag whose go.mod is wrong must be reported:\n%s", code, out)
+	}
+}
+
+func TestReleaseNested_AnswerNLeavesItReadyToResume(t *testing.T) {
+	n := newNestedRepo(t)
+	out, code, _ := n.release("n\n", "--nested")
+	if code != 0 || n.originHas("refs/tags/semantic/v9.9.9") != "" {
+		t.Fatalf("exit %d, tag pushed %v:\n%s", code, n.originHas("refs/tags/semantic/v9.9.9") != "", out)
+	}
+	if out2, code, _ := n.release("y\n", "--nested"); code != 0 || n.originHas("refs/tags/semantic/v9.9.9") != n.head() {
+		t.Errorf("the resumed run: exit %d:\n%s", code, out2)
+	}
+}

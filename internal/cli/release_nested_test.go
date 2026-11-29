@@ -195,12 +195,15 @@ func TestReleaseNested_Refusals(t *testing.T) {
 			t.Errorf("went ahead without the root tag")
 		}
 	})
-	t.Run("nested tag already on origin", func(t *testing.T) {
+	// A nested tag that is already on origin is not an error when it is right (the
+	// release is finished and the script says so); one whose semantic/go.mod does not
+	// require the root release is refused, because a tag the proxy has seen cannot be moved.
+	t.Run("nested tag already on origin with the wrong go.mod", func(t *testing.T) {
 		sb := newReleaseSandbox(t, true)
 		sb.git(sb.work, "tag", "semantic/v0.0.9")
 		sb.git(sb.work, "push", "-q", "origin", "semantic/v0.0.9")
 		out, code := sb.run("y\n", "--nested")
-		if code == 0 || !strings.Contains(out, "already on origin") {
+		if code == 0 || !strings.Contains(out, "is on origin, but its semantic/go.mod requires") {
 			t.Fatalf("exit %d, want a refusal\n%s", code, out)
 		}
 	})

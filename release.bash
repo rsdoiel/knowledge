@@ -7,10 +7,11 @@
 # Usage: release.bash [--dry-run] [--nested]
 #   --dry-run  do everything up to the prompt (notes, checksums), say what
 #              would be created, uploaded and tagged, and change nothing.
-#   --nested   only the nested module: wait for the root tag to be public, require
-#              it in semantic/go.mod, check, and tag semantic/vX.Y.Z. A normal run
-#              does this itself after you finalize the draft; --nested resumes an
-#              interrupted run.
+#   --nested   only the nested module: require the published root version in
+#              semantic/go.mod (go get, retried while the Go proxy catches up),
+#              check, and tag semantic/vX.Y.Z. A normal run does this itself after
+#              the draft is published; --nested resumes an interrupted run, and
+#              can be run again after any interruption.
 #
 # The release is made from the commit HEAD (workspace DR-0012). The script commits
 # and pushes nothing for the root release: it stops unless the tree is committed and
@@ -88,7 +89,9 @@ wait_for_publish() {
     echo "${RELEASE_TAG} is published."
 }
 
-# wait_for_proxy MODULE VERSION: waits until the Go proxy serves MODULE@VERSION.
+# wait_for_proxy MODULE VERSION: waits until the Go proxy serves MODULE@VERSION. It is
+# only a courtesy after the nested tag is pushed: the answer that matters before
+# that is the one go get gives, which require_root_version retries.
 wait_for_proxy() {
     echo "Waiting for the Go proxy to serve $1@$2"
     TRIES="${PROXY_TRIES:-60}"
@@ -100,31 +103,80 @@ wait_for_proxy() {
         TRIES=$((TRIES - 1))
         sleep "${PROXY_SECONDS:-15}"
     done
-    echo "error: the Go proxy does not serve $1@$2 yet; run ./release.bash --nested later"
+    echo "warning: the Go proxy does not serve $1@$2 yet. Nothing is wrong here: it is only slow."
+    echo "         ./release.bash --nested checks again."
     return 1
 }
 
 # print_nested_plan: says what the nested release does, for --dry-run.
 print_nested_plan() {
-    echo "dry run: after you finalize the draft it would wait for the Go proxy, require"
-    echo "         ${ROOT_MODULE}@${RELEASE_TAG} in semantic/go.mod, go mod tidy with GOWORK=off,"
+    echo "dry run: after you finalize the draft it would run go get ${ROOT_MODULE}@${RELEASE_TAG} in semantic/,"
+    echo "         trying again while the Go proxy catches up, then go mod tidy with GOWORK=off,"
     echo "         commit and push that, run make check-go-version and make check-semantic-tag,"
     echo "         then ask before tagging ${NESTED_TAG} and pushing that one tag."
+    echo "         Run again after any interruption: each step is skipped when it is already done."
+}
+
+# require_root_version: makes semantic/go.mod require ${ROOT_MODULE}@${RELEASE_TAG} the way
+# anyone would, with go get and go mod tidy from the nested module, outside the workspace.
+# The Go proxy and the checksum database learn a new tag a little after it is pushed and
+# go get fails until they do, so go get itself is the thing that is retried: it is the one
+# command that gives the answer that matters. Running it again when go.mod already has the
+# version changes nothing. When it never works, the two files go back to what they were,
+# so the script can simply be run again.
+require_root_version() {
+    TRIES="${PROXY_TRIES:-60}"
+    N=0
+    while :; do
+        N=$((N + 1))
+        if OUT="$( (cd semantic && GOWORK=off go get "${ROOT_MODULE}@${RELEASE_TAG}" && GOWORK=off go mod tidy) 2>&1 )"; then
+            return 0
+        fi
+        if [ "${N}" -ge "${TRIES}" ]; then
+            echo "${OUT}"
+            git checkout -- semantic/go.mod semantic/go.sum 2>/dev/null
+            echo "error: go get ${ROOT_MODULE}@${RELEASE_TAG} still fails after ${N} tries."
+            echo "       The Go proxy probably has not seen the tag yet. Nothing was changed here:"
+            echo "       run ./release.bash --nested again later."
+            return 1
+        fi
+        echo "  go get ${ROOT_MODULE}@${RELEASE_TAG} did not work yet (try ${N} of ${TRIES}): $(echo "${OUT}" | tail -1 | cut -c1-120)"
+        sleep "${PROXY_SECONDS:-15}"
+    done
+}
+
+# nested_tag_is_right: succeeds when ${NESTED_TAG} (fetched if need be) holds a
+# semantic/go.mod that requires the root release, which is all a tag has to get right.
+nested_tag_is_right() {
+    git rev-parse -q --verify "refs/tags/${NESTED_TAG}" >/dev/null 2>&1 ||
+        git fetch -q origin "refs/tags/${NESTED_TAG}:refs/tags/${NESTED_TAG}" 2>/dev/null
+    REQUIRED="$(git show "${NESTED_TAG}:semantic/go.mod" 2>/dev/null |
+        sed -n "s#^[[:space:]]*${ROOT_MODULE} \(v[^ ]*\)\$#\1#p" | head -1)"
+    if [ "${REQUIRED}" != "${RELEASE_TAG}" ]; then
+        echo "error: ${NESTED_TAG} is on origin, but its semantic/go.mod requires ${ROOT_MODULE} '${REQUIRED}', not ${RELEASE_TAG}."
+        echo "       A tag the Go proxy has seen cannot be moved. Release the next version instead."
+        return 1
+    fi
 }
 
 # release_nested: require the published root version in semantic/go.mod, check it
-# from a clean clone, then tag ${NESTED_TAG} and push that one tag.
+# from a clean clone, then tag ${NESTED_TAG} and push that one tag. It can be run
+# again after any interruption: a step that is already done is not done twice, and a
+# commit or a tag that was made but not pushed is pushed.
 release_nested() {
     on_origin "${RELEASE_TAG}" || {
         echo "error: ${RELEASE_TAG} is not on origin: finalize the draft first"
         return 1
     }
-    if on_origin "${NESTED_TAG}"; then
-        echo "error: ${NESTED_TAG} is already on origin"
-        return 1
-    fi
     if [ "${DRY_RUN}" = "1" ]; then
         print_nested_plan
+        return 0
+    fi
+    if on_origin "${NESTED_TAG}"; then
+        nested_tag_is_right || return 1
+        echo "${NESTED_TAG} is already on origin; nothing is left to tag."
+        wait_for_proxy "${NESTED_MODULE}" "${RELEASE_TAG}"
+        echo "Installable: go install ${NESTED_MODULE}/cmd/kb@${RELEASE_TAG}"
         return 0
     fi
     if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
@@ -133,11 +185,13 @@ release_nested() {
     fi
     BRANCH="$(git rev-parse --abbrev-ref HEAD)"
     git pull --ff-only origin "${BRANCH}" || return 1
-    wait_for_proxy "${ROOT_MODULE}" "${RELEASE_TAG}" || return 1
-    (cd semantic && GOWORK=off go get "${ROOT_MODULE}@${RELEASE_TAG}" && GOWORK=off go mod tidy) || return 1
+    require_root_version || return 1
     if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
         git add semantic/go.mod semantic/go.sum || return 1
         git commit -m "semantic: require ${ROOT_MODULE} ${RELEASE_TAG}" || return 1
+    fi
+    # A commit from an earlier run that was never pushed is pushed now.
+    if [ "$(git rev-list --count "origin/${BRANCH}..HEAD" 2>/dev/null)" != "0" ]; then
         git push origin "${BRANCH}" || return 1
     fi
     make check-go-version || return 1
@@ -148,9 +202,16 @@ release_nested() {
         echo "Not tagged. ./release.bash --nested does this later."
         return 0
     fi
-    git tag "${NESTED_TAG}" || return 1
+    if git rev-parse -q --verify "refs/tags/${NESTED_TAG}" >/dev/null; then
+        if [ "$(git rev-list -n1 "${NESTED_TAG}")" != "$(git rev-parse HEAD)" ]; then
+            echo "error: ${NESTED_TAG} exists here at another commit than HEAD; delete it (git tag -d ${NESTED_TAG}) and run again"
+            return 1
+        fi
+    else
+        git tag "${NESTED_TAG}" || return 1
+    fi
     git push origin "${NESTED_TAG}" || return 1
-    wait_for_proxy "${NESTED_MODULE}" "${RELEASE_TAG}" || return 1
+    wait_for_proxy "${NESTED_MODULE}" "${RELEASE_TAG}"
     echo "Installable: go install ${NESTED_MODULE}/cmd/kb@${RELEASE_TAG}"
 }
 
