@@ -111,7 +111,8 @@ wait_for_proxy() {
 # print_nested_plan: says what the nested release does, for --dry-run.
 print_nested_plan() {
     echo "dry run: after you finalize the draft it would run go get ${ROOT_MODULE}@${RELEASE_TAG} in semantic/,"
-    echo "         trying again while the Go proxy catches up, then go mod tidy with GOWORK=off,"
+    echo "         trying again while the Go proxy catches up and, if it does not, computing the checksum"
+    echo "         from the git tag for that module only, then go mod tidy with GOWORK=off,"
     echo "         commit and push that, run make check-go-version and make check-semantic-tag,"
     echo "         then ask before tagging ${NESTED_TAG} and pushing that one tag."
     echo "         Run again after any interruption: each step is skipped when it is already done."
@@ -119,13 +120,20 @@ print_nested_plan() {
 
 # require_root_version: makes semantic/go.mod require ${ROOT_MODULE}@${RELEASE_TAG} the way
 # anyone would, with go get and go mod tidy from the nested module, outside the workspace.
-# The Go proxy and the checksum database learn a new tag a little after it is pushed and
-# go get fails until they do, so go get itself is the thing that is retried: it is the one
-# command that gives the answer that matters. Running it again when go.mod already has the
-# version changes nothing. When it never works, the two files go back to what they were,
+#
+# The Go proxy and the checksum database learn a new tag a little after it is pushed, and
+# go get fails until they do, so go get itself is tried again a few times (PROXY_TRIES, 8
+# by default, PROXY_SECONDS apart). It is the one command that gives the answer that matters.
+#
+# When they still have not got it, the checksum of the root module is computed from its git
+# tag instead: GOPRIVATE set to the root module's path, and to nothing else, tells go to
+# fetch that one module from its repository and not ask the checksum database about it. The
+# tag is the author's own, just published from this repository, and the checksum database
+# records the same hash when it catches up. Every other module is still verified. The
+# person is told this happened. When that fails too the two files go back to what they were,
 # so the script can simply be run again.
 require_root_version() {
-    TRIES="${PROXY_TRIES:-60}"
+    TRIES="${PROXY_TRIES:-8}"
     N=0
     while :; do
         N=$((N + 1))
@@ -133,16 +141,24 @@ require_root_version() {
             return 0
         fi
         if [ "${N}" -ge "${TRIES}" ]; then
-            echo "${OUT}"
-            git checkout -- semantic/go.mod semantic/go.sum 2>/dev/null
-            echo "error: go get ${ROOT_MODULE}@${RELEASE_TAG} still fails after ${N} tries."
-            echo "       The Go proxy probably has not seen the tag yet. Nothing was changed here:"
-            echo "       run ./release.bash --nested again later."
-            return 1
+            break
         fi
         echo "  go get ${ROOT_MODULE}@${RELEASE_TAG} did not work yet (try ${N} of ${TRIES}): $(echo "${OUT}" | tail -1 | cut -c1-120)"
         sleep "${PROXY_SECONDS:-15}"
     done
+    echo "${OUT}"
+    echo "The Go proxy and the checksum database still do not have ${ROOT_MODULE}@${RELEASE_TAG} after ${N} tries."
+    echo "Computing its checksum from the git tag instead, for that module only (GOPRIVATE=${ROOT_MODULE});"
+    echo "every other module is still checked by the checksum database, which will record the same hash."
+    if OUT="$( (cd semantic && GOWORK=off GOPRIVATE="${GOPRIVATE:+${GOPRIVATE},}${ROOT_MODULE}" go get "${ROOT_MODULE}@${RELEASE_TAG}" &&
+        GOWORK=off GOPRIVATE="${GOPRIVATE:+${GOPRIVATE},}${ROOT_MODULE}" go mod tidy) 2>&1 )"; then
+        return 0
+    fi
+    echo "${OUT}"
+    git checkout -- semantic/go.mod semantic/go.sum 2>/dev/null
+    echo "error: go get ${ROOT_MODULE}@${RELEASE_TAG} does not work through the proxy or from the git tag."
+    echo "       Nothing was changed here: run ./release.bash --nested again later."
+    return 1
 }
 
 # nested_tag_is_right: succeeds when ${NESTED_TAG} (fetched if need be) holds a

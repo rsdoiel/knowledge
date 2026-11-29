@@ -370,15 +370,21 @@ func TestReleasePublishesDraftWithGh(t *testing.T) {
 // the requirement into go.mod and go.sum. `go env GOVERSION` answers; every other
 // call (mod tidy, vet, build, list, install) succeeds. Each call is logged.
 const fakeGo = `#!/bin/sh
-echo "$*" >> "$FAKE_GO_LOG"
+echo "$* [GOPRIVATE=$GOPRIVATE]" >> "$FAKE_GO_LOG"
 case "$1" in
 env) echo go1.27.0 ;;
 get)
-	n=$(cat "$FAKE_GO_COUNT" 2>/dev/null || echo 0); n=$((n + 1)); echo $n > "$FAKE_GO_COUNT"
-	if [ "$n" -le "${FAKE_GO_FAILS:-0}" ]; then
-		echo "verifying module: 404 Not Found" >&2
-		exit 1
-	fi
+	case "$GOPRIVATE" in
+	*github.com/rsdoiel/knowledge*)
+		# Fetched from the git tag directly: it works unless the test says git fails too.
+		if [ "${FAKE_GO_PRIVATE_FAILS:-0}" = 1 ]; then echo "git: could not read the tag" >&2; exit 1; fi ;;
+	*)
+		n=$(cat "$FAKE_GO_COUNT" 2>/dev/null || echo 0); n=$((n + 1)); echo $n > "$FAKE_GO_COUNT"
+		if [ "$n" -le "${FAKE_GO_FAILS:-0}" ]; then
+			echo "verifying module: 404 Not Found" >&2
+			exit 1
+		fi ;;
+	esac
 	ver="${2##*@}"
 	sed -i "s#\(github.com/rsdoiel/knowledge \)v[0-9.]*#\1$ver#" go.mod
 	grep -q "knowledge $ver " go.sum 2>/dev/null || echo "github.com/rsdoiel/knowledge $ver h1:fake=" >> go.sum
@@ -420,11 +426,16 @@ func newNestedRepo(t *testing.T) *nestedRepo {
 	return n
 }
 
-func (n *nestedRepo) goGets() int {
+// goGets counts the go get calls that went through the proxy and the checksum
+// database; gitGets those that were told to fetch the root module from git.
+func (n *nestedRepo) goGets() int  { return n.countGets(false) }
+func (n *nestedRepo) gitGets() int { return n.countGets(true) }
+
+func (n *nestedRepo) countGets(fromGit bool) int {
 	b, _ := os.ReadFile(n.goLog)
 	c := 0
 	for _, l := range strings.Split(string(b), "\n") {
-		if strings.HasPrefix(l, "get ") {
+		if strings.HasPrefix(l, "get ") && strings.HasSuffix(l, "github.com/rsdoiel/knowledge]") == fromGit {
 			c++
 		}
 	}
@@ -487,15 +498,17 @@ func TestReleaseNested_RetriesGoGetUntilTheProxyHasTheTag(t *testing.T) {
  * having changed nothing: the tree is clean, nothing is committed or tagged.
  */
 func TestReleaseNested_GivesUpAfterTheTriesAndLeavesNothingToUndo(t *testing.T) {
+	// Both ways fail here: the proxy and checksum database, and the git tag.
 	n := newNestedRepo(t)
 	t.Setenv("FAKE_GO_FAILS", "99")
+	t.Setenv("FAKE_GO_PRIVATE_FAILS", "1")
 	t.Setenv("PROXY_TRIES", "3")
 	before := n.head()
 	out, code, _ := n.release("y\n", "--nested")
 	if code == 0 {
 		t.Fatalf("exit 0 though go get never worked:\n%s", out)
 	}
-	for _, want := range []string{"404 Not Found", "--nested"} {
+	for _, want := range []string{"404 Not Found", "could not read the tag", "--nested"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the output lacks %q:\n%s", want, out)
 		}
@@ -511,6 +524,49 @@ func TestReleaseNested_GivesUpAfterTheTriesAndLeavesNothingToUndo(t *testing.T) 
 	}
 	if n.originHas("refs/tags/semantic/v9.9.9") != "" {
 		t.Error("the nested tag was pushed")
+	}
+}
+
+/** TestReleaseNested_FallsBackToTheGitTagForOnlyThatModule: when the proxy and the
+ * checksum database still do not have the tag after the tries, the script computes
+ * the root module's checksum from its git tag, as `go get` does with GOPRIVATE set
+ * for that one module path, and says so. Every other module is still verified, so
+ * GOPRIVATE names the root module and nothing else. The checksum database records
+ * the same hash when it catches up.
+ */
+func TestReleaseNested_FallsBackToTheGitTagForOnlyThatModule(t *testing.T) {
+	n := newNestedRepo(t)
+	t.Setenv("FAKE_GO_FAILS", "99")
+	t.Setenv("PROXY_TRIES", "3")
+	t.Setenv("GOPRIVATE", "example.org/mine")
+	out, code, _ := n.release("y\n", "--nested")
+	if code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	if n.goGets() != 3 || n.gitGets() != 1 {
+		t.Errorf("go get through the proxy %d times and from git %d times, want 3 and 1", n.goGets(), n.gitGets())
+	}
+	b, _ := os.ReadFile(n.goLog)
+	if !strings.Contains(string(b), "[GOPRIVATE=example.org/mine,github.com/rsdoiel/knowledge]") {
+		t.Errorf("GOPRIVATE should keep the person's setting and add only the root module:\n%s", b)
+	}
+	for _, want := range []string{"checksum database", "git tag", "only"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the notice lacks %q:\n%s", want, out)
+		}
+	}
+	if n.requires() != "v9.9.9" || n.originHas("refs/tags/semantic/v9.9.9") != n.head() {
+		t.Errorf("the release did not finish: requires %s:\n%s", n.requires(), out)
+	}
+}
+
+func TestReleaseNested_TheVerifiedPathIsUsedWhenItWorksAndTheGitTagIsNot(t *testing.T) {
+	n := newNestedRepo(t)
+	t.Setenv("FAKE_GO_FAILS", "1")
+	t.Setenv("PROXY_TRIES", "5")
+	out, code, _ := n.release("y\n", "--nested")
+	if code != 0 || n.gitGets() != 0 || strings.Contains(out, "git tag") {
+		t.Errorf("exit %d, git gets %d: the checked path worked, so the git tag should not be used:\n%s", code, n.gitGets(), out)
 	}
 }
 
