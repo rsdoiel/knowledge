@@ -25,8 +25,11 @@
 # dropped connection does not interrupt the upload.
 #
 # The nested module (semantic/) carries the same version as the root. The root tag
-# is made by GitHub when the draft is finalized, so the nested tag has to wait for
-# it: the script pushes nothing between creating the draft and your finalizing it.
+# is made by GitHub when the draft is published, so the nested tag has to wait for
+# it. After the upload the script asks once whether to publish the draft with
+# gh release edit --draft=false; on y it carries straight on to the nested tag, on
+# anything else you publish the draft yourself and the script waits for that. It
+# pushes nothing between creating the draft and the draft being published.
 DRY_RUN=0
 NESTED_ONLY=0
 for ARG in "$@"; do
@@ -252,15 +255,18 @@ done
 finish() {
     rm -f release_notes.tmp
     if [ "${HAS_NESTED}" = "1" ]; then
-        echo
-        echo "Now finalize the draft; this script then tags the nested module (${NESTED_TAG})."
-        echo
-        echo "	${REPO_URL}/releases"
-        echo
+        publish_draft || {
+            echo
+            echo "Now finalize the draft; this script then tags the nested module (${NESTED_TAG})."
+            echo
+            echo "	${REPO_URL}/releases"
+            echo
+        }
         wait_for_publish || return 1
         release_nested
         return $?
     fi
+    publish_draft && return 0
     cat <<EOT
 
 Now goto repo release and finalize draft.
@@ -268,6 +274,19 @@ Now goto repo release and finalize draft.
 	${REPO_URL}/releases
 
 EOT
+}
+
+# publish_draft: after the upload, offers to publish the draft with gh. Publishing
+# is what makes GitHub create the tag, and it cannot be taken back, so it is asked
+# once and only a y does it. Fails (nothing published) on any other answer.
+publish_draft() {
+    # shellcheck disable=SC2162
+    read -r -p "Publish ${RELEASE_TAG} now with gh? Publishing creates the tag (y/N) " YES_NO
+    if [ "${YES_NO}" != "y" ]; then
+        return 1
+    fi
+    gh release edit "${RELEASE_TAG}" --draft=false || return 1
+    echo "${RELEASE_TAG} published."
 }
 
 if [ "${DRY_RUN}" = "1" ]; then

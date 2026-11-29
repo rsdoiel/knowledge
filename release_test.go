@@ -335,3 +335,30 @@ func TestReleaseNestedModule(t *testing.T) {
 		t.Errorf("published release: exit %d, uploads %v, output:\n%s", code, names, out)
 	}
 }
+
+// edited picks the `release edit` calls out of the gh log.
+func edited(calls []string) []string {
+	var out []string
+	for _, c := range calls {
+		if strings.HasPrefix(c, "release edit ") {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+/** TestReleasePublishesDraftWithGh checks the step that used to be manual: after
+ * the upload the script offers to publish the draft itself, with
+ * `gh release edit TAG --draft=false`, and does so only on a y.
+ */
+func TestReleasePublishesDraftWithGh(t *testing.T) {
+	r := newReleaseRepo(t)
+	_, code, calls := r.release("y\ny\n")
+	if got := edited(calls); code != 0 || len(got) != 1 || !strings.Contains(got[0], "v9.9.9") || !strings.Contains(got[0], "--draft=false") {
+		t.Errorf("answered y: exit %d, release edit calls %v", code, got)
+	}
+	out, code, calls := r.release("y\nn\n")
+	if got := edited(calls); code != 0 || len(got) != 0 || !strings.Contains(out, "finalize") {
+		t.Errorf("answered n: exit %d, release edit calls %v, output:\n%s", code, got, out)
+	}
+}
