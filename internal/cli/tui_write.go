@@ -55,6 +55,10 @@ func (m *tuiModel) selectedRecordRef() (ref string, ok bool) {
 		if it, found := m.recordList.SelectedItem().(recordItem); found {
 			return refOf(it.r, projectNames(m.kb)).String(), true
 		}
+	case viewPlans:
+		if it, found := m.planList.SelectedItem().(recordItem); found {
+			return refOf(it.r, projectNames(m.kb)).String(), true
+		}
 	}
 	return "", false
 }
@@ -96,6 +100,7 @@ func (m *tuiModel) showRecord(ref, purpose string) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	m.reviewRec, m.reviewRef, m.reviewBack, m.reviewRaw = rec, ref, m.state, raw
+	m.reviewNote = nil
 	m.reviewFrom = rf.Record.Status
 	m.reviewOptions = reviewOptions(rf.Record.Status, len(rf.SupersededBy) > 0)
 	if purpose == "status" && len(m.reviewOptions) == 0 {
@@ -207,6 +212,9 @@ func (m *tuiModel) updateText(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case "e":
 		// Reading a record, e edits it; a status review is not an edit.
 		if m.textPurpose == "read" && m.reviewRef != "" {
+			if m.reviewNote != nil {
+				return m.startNoteEdit(*m.reviewNote, m.reviewBack)
+			}
 			return m.startRecordEdit(m.reviewRef, m.reviewBack)
 		}
 		return m, nil
@@ -404,6 +412,16 @@ func (m *tuiModel) reloadRecords() {
 		for i, it := range m.recordList.Items() {
 			if r, ok := it.(recordItem); ok && r.r.RecordID == m.reviewRec.RecordID {
 				m.recordList.Select(i)
+			}
+		}
+	case viewPlans:
+		if err := m.loadPlans(); err != nil {
+			m.setErr(err)
+			return
+		}
+		for i, it := range m.planList.Items() {
+			if r, ok := it.(recordItem); ok && r.r.RecordID == m.reviewRec.RecordID {
+				m.planList.Select(i)
 			}
 		}
 	}

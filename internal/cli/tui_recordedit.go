@@ -18,10 +18,12 @@ import (
 // the interface suspended, checks what comes back, shows it as a diff, and writes it
 // to the real file only on y.
 
-// recordEdit is the edit in progress: the record, its file as it was, and the draft.
+// recordEdit is the edit in progress: what is being edited, its file as it was, the
+// draft, and how a draft is checked and applied. A record and a note share the step
+// and differ in those two functions.
 type recordEdit struct {
-	ref     string
-	rec     *knowledge.Record
+	ref     string            // what the screens call it: a record's reference, a note's path
+	rec     *knowledge.Record // the record, nil for a note
 	root    string
 	before  []byte // the file as it was when the editor started
 	sum     string // sumBytes(before)
@@ -29,6 +31,13 @@ type recordEdit struct {
 	back    viewState
 	waiting bool  // the editor is running
 	invalid error // why the draft cannot be applied, when it cannot
+	// validate checks a draft against the file as it was.
+	validate func(before, after []byte) error
+	// apply puts a validated draft in the file and the database; on a conflict it
+	// returns the NAME.edited path and an error wrapping errEditConflict.
+	apply func(sum string, draft []byte) (edited string, err error)
+	// reload refreshes the list the edit began on once it is over.
+	reload func()
 }
 
 // editSelected starts editing the record under the cursor on the Records screen or a
@@ -90,7 +99,16 @@ func (m *tuiModel) startRecordEdit(ref string, back viewState) (tea.Model, tea.C
 		m.notice = fmt.Sprintf("cannot make a draft for the editor: %v", werr)
 		return m, nil
 	}
-	m.edit = &recordEdit{ref: ref, rec: rec, root: root, before: raw, sum: sumBytes(raw), draft: f.Name(), back: back, waiting: true}
+	m.edit = &recordEdit{ref: ref, rec: rec, root: root, before: raw, sum: sumBytes(raw), draft: f.Name(), back: back, waiting: true,
+		validate: func(before, after []byte) error { return validateEditedRecord(before, after, rec.Path) },
+		apply: func(sum string, draft []byte) (string, error) {
+			return applyRecordEdit(m.kb, rec, root, sum, draft)
+		},
+		reload: func() {
+			m.reviewRef, m.reviewRec = ref, rec
+			m.reloadRecords()
+		},
+	}
 	m.dl.Log("tui_record_edit_start", map[string]any{"ref": ref, "bytes": len(raw)})
 	return m, execEditor(argv, f.Name())
 }
@@ -110,7 +128,7 @@ func (m *tuiModel) finishEditor(msg editorDoneMsg) (tea.Model, tea.Cmd) {
 	if bytes.Equal(draft, e.before) {
 		return m.leaveEdit("no changes: %s is unchanged", e.ref)
 	}
-	e.invalid = validateEditedRecord(e.before, draft, e.rec.Path)
+	e.invalid = e.validate(e.before, draft)
 	m.dl.Log("tui_record_edit_done", map[string]any{"ref": e.ref, "bytes": len(draft), "valid": e.invalid == nil})
 	m.showEditDiff(string(draft))
 	m.setState(viewRecordEdit)
@@ -147,8 +165,9 @@ func (m *tuiModel) leaveEdit(format string, args ...any) (tea.Model, tea.Cmd) {
 	}
 	os.Remove(e.draft)
 	m.setState(e.back)
-	m.reviewRef, m.reviewRec = e.ref, e.rec
-	m.reloadRecords()
+	if e.reload != nil {
+		e.reload()
+	}
 	m.notice = fmt.Sprintf(format, args...)
 	return m, nil
 }
@@ -196,12 +215,12 @@ func (m *tuiModel) applyEdit() (tea.Model, tea.Cmd) {
 	}
 	// The draft is checked again: it is read from disk, and an editor may have been
 	// left running on it.
-	if err := validateEditedRecord(e.before, draft, e.rec.Path); err != nil {
+	if err := e.validate(e.before, draft); err != nil {
 		e.invalid = err
 		m.showEditDiff(string(draft))
 		return m, nil
 	}
-	_, err = applyRecordEdit(m.kb, e.rec, e.root, e.sum, draft)
+	_, err = e.apply(e.sum, draft)
 	switch {
 	case errors.Is(err, errEditConflict):
 		m.dl.Log("tui_record_edit_conflict", map[string]any{"ref": e.ref})

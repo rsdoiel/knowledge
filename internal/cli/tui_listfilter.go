@@ -53,6 +53,10 @@ func (m *tuiModel) listOf(state viewState) *list.Model {
 		return &m.unlinkList
 	case viewPicker:
 		return &m.pickList
+	case viewPlans:
+		return &m.planList
+	case viewNotes:
+		return &m.noteList
 	}
 	return nil
 }
@@ -68,6 +72,10 @@ func (m *tuiModel) filterNoun(state viewState) string {
 		return "concept"
 	case viewRecords, viewRecordScope, viewPicker:
 		return "record"
+	case viewPlans:
+		return "plan"
+	case viewNotes:
+		return "note"
 	case viewReviewQueue:
 		return "section"
 	case viewSearch:

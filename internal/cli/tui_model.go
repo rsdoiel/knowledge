@@ -44,6 +44,8 @@ const (
 	viewPick        // a checklist of proposals to accept, with nothing selected
 	viewRecordEdit  // a record's draft after the editor: its diff, then y applies it
 	viewPicker      // a filterable list of records to choose the other end of a link or supersession
+	viewPlans       // a project's designs and plans: its records of those kinds
+	viewNotes       // a project's notes: its documents under notes/
 )
 
 // tuiStart says where the TUI opens: the top menu by default, or deep in the
@@ -185,6 +187,11 @@ type tuiModel struct {
 	edit            *recordEdit               // the record edit in progress, in viewRecordEdit
 	picker          *pickerFlow               // the record picker in progress, in viewPicker
 	pickList        list.Model                // the picker's records, in viewPicker
+	reviewNote      *knowledge.Document       // the note being read, when the viewer shows one
+	planList        list.Model                // a project's designs and plans, in viewPlans
+	noteList        list.Model                // a project's notes, in viewNotes
+	planStale       int                       // design and plan files on disk not ingested or changed since
+	noteStale       int                       // note files on disk not ingested or changed since
 	browseKind      string                    // what it lists: concept, source or document
 	filters         map[viewState]*listFilter // the filter of each list that has one in force
 	unit            *summaryUnit              // the summary unit in progress, in viewSummary
@@ -335,6 +342,8 @@ var viewStateNames = map[viewState]string{
 	viewText:         "viewText",
 	viewRecordEdit:   "viewRecordEdit",
 	viewPicker:       "viewPicker",
+	viewPlans:        "viewPlans",
+	viewNotes:        "viewNotes",
 	viewRemove:       "viewRemove",
 	viewChange:       "viewChange",
 	viewForm:         "viewForm",
@@ -499,6 +508,10 @@ func (m *tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.updateRecordEdit(msg)
 		case viewPicker:
 			return m.updatePicker(msg)
+		case viewPlans:
+			return m.updatePlans(msg)
+		case viewNotes:
+			return m.updateNotes(msg)
 		default:
 			return m.updateProjects(msg)
 		}
@@ -934,7 +947,7 @@ func (m *tuiModel) updateProjects(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			m.selectedProject = &p
 			// All three tabs are loaded at once, so the counts in the strip are
 			// true before any of them is visited.
-			for _, load := range []func() error{m.loadObservations, m.loadConcepts, m.loadRecords} {
+			for _, load := range []func() error{m.loadObservations, m.loadConcepts, m.loadRecords, m.loadPlans, m.loadNotes} {
 				if err := load(); err != nil {
 					m.setErr(err)
 					return m, nil
@@ -986,6 +999,10 @@ func (m *tuiModel) updateObservations(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) 
 		return m.goTo(viewConcepts, nil)
 	case "r":
 		return m.goTo(viewRecords, nil)
+	case "p":
+		return m.goTo(viewPlans, nil)
+	case "N":
+		return m.goTo(viewNotes, nil)
 	}
 	var cmd tea.Cmd
 	m.observationList, cmd = m.observationList.Update(msg)
@@ -1010,6 +1027,10 @@ func (m *tuiModel) updateConcepts(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.goTo(viewObservations, nil)
 	case "r":
 		return m.goTo(viewRecords, nil)
+	case "p":
+		return m.goTo(viewPlans, nil)
+	case "N":
+		return m.goTo(viewNotes, nil)
 	}
 	var cmd tea.Cmd
 	m.conceptList, cmd = m.conceptList.Update(msg)
@@ -1042,6 +1063,10 @@ func (m *tuiModel) updateRecords(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.goTo(viewObservations, nil)
 	case "c":
 		return m.goTo(viewConcepts, nil)
+	case "p":
+		return m.goTo(viewPlans, nil)
+	case "N":
+		return m.goTo(viewNotes, nil)
 	}
 	var cmd tea.Cmd
 	m.recordList, cmd = m.recordList.Update(msg)
@@ -1141,7 +1166,7 @@ func (m *tuiModel) canSearchFromHere() bool {
 // nothing elsewhere. The prompt shows it, so it is never implicit.
 func (m *tuiModel) contextSearchScope() string {
 	switch m.state {
-	case viewObservations, viewConcepts, viewRecords:
+	case viewObservations, viewConcepts, viewRecords, viewPlans, viewNotes:
 		if m.selectedProject != nil {
 			return m.selectedProject.Name + "/"
 		}
@@ -1514,12 +1539,16 @@ func (m *tuiModel) legendFull() string {
 	case viewText:
 		return m.textLegend()
 	case viewRecords:
-		return move + "   Enter read   s status   e edit   u supersede   l link   d delete   o c r tabs   S search   q back"
+		return move + "   Enter read   s status   e edit   u supersede   l link   d delete   o c r p N tabs   S search   q back"
+	case viewPlans:
+		return move + "   Enter read   s status   e edit   u supersede   l link   d delete   i ingest   o c r p N tabs   S search   q back"
+	case viewNotes:
+		return move + "   Enter read   e edit   i ingest   o c r p N tabs   S search   q back"
 	case viewObservations, viewConcepts:
 		if m.state == viewObservations {
-			return move + "   Enter show   n new   e edit   u unlink   d delete   o c r tabs   S search   q back"
+			return move + "   Enter show   n new   e edit   u unlink   d delete   o c r p N tabs   S search   q back"
 		}
-		return move + "   n new   e rename   u unlink   d delete   o c r tabs   S search   q back"
+		return move + "   n new   e rename   u unlink   d delete   o c r p N tabs   S search   q back"
 	case viewSearch:
 		return move + "   Enter show   S search   q back"
 	}
@@ -1606,6 +1635,10 @@ func (m *tuiModel) screenBody() (string, []string) {
 		return m.recordEditScreen()
 	case viewPicker:
 		return m.pickList.Title, m.filteredLines(viewPicker)
+	case viewPlans:
+		return m.plansScreen()
+	case viewNotes:
+		return m.notesScreen()
 	case viewReviewQueue:
 		return m.queueList.Title, m.filteredLines(viewReviewQueue)
 	case viewObservations:
@@ -1644,32 +1677,55 @@ func (m *tuiModel) projectTitle() string {
 	return "Project"
 }
 
-// tabStrip is the two lines above a project's list: the three tabs with their
-// counts, and under the active one a rule. o, c and r switch between them.
+// tabStrip is the two lines above a project's list: the five tabs with their
+// counts, and under the active one a rule. o, c, r, p and N switch between them.
+// With the room it uses wide separators; narrower, tight ones; narrower still, short
+// names, so the strip is never cut off.
 func (m *tuiModel) tabStrip() []string {
-	tabs := []struct {
-		label  string
-		active bool
-	}{
-		{fmt.Sprintf("Observations (%d)", m.totalRows(viewObservations)), m.state == viewObservations},
-		{fmt.Sprintf("Concepts (%d)", m.totalRows(viewConcepts)), m.state == viewConcepts},
-		{fmt.Sprintf("Records (%d)", m.totalRows(viewRecords)), m.state == viewRecords},
+	type tab struct {
+		full, short string
+		count       int
+		state       viewState
 	}
-	const sep = "  │  "
-	strip, rule := "  ", "  "
-	for i, t := range tabs {
-		if i > 0 {
-			strip += sep
-			rule += strings.Repeat(" ", lipgloss.Width(sep))
+	tabs := []tab{
+		{"Observations", "Obs", m.totalRows(viewObservations), viewObservations},
+		{"Concepts", "Con", m.totalRows(viewConcepts), viewConcepts},
+		{"Records", "Rec", m.totalRows(viewRecords), viewRecords},
+		{"Plans", "Plans", m.totalRows(viewPlans), viewPlans},
+		{"Notes", "Notes", m.totalRows(viewNotes), viewNotes},
+	}
+	build := func(sep string, short bool) (string, string) {
+		strip, rule := "  ", "  "
+		for i, t := range tabs {
+			if i > 0 {
+				strip += sep
+				rule += strings.Repeat(" ", lipgloss.Width(sep))
+			}
+			name := t.full
+			if short {
+				name = t.short
+			}
+			label := fmt.Sprintf("%s (%d)", name, t.count)
+			strip += label
+			if t.state == m.state {
+				rule += strings.Repeat("━", lipgloss.Width(label))
+			} else {
+				rule += strings.Repeat(" ", lipgloss.Width(label))
+			}
 		}
-		strip += t.label
-		if t.active {
-			rule += strings.Repeat("━", lipgloss.Width(t.label))
-		} else {
-			rule += strings.Repeat(" ", lipgloss.Width(t.label))
+		return strip, strings.TrimRight(rule, " ")
+	}
+	room := m.cols() - 4
+	for _, try := range []struct {
+		sep   string
+		short bool
+	}{{"  │  ", false}, {" │ ", false}, {" │ ", true}} {
+		strip, rule := build(try.sep, try.short)
+		if lipgloss.Width(strip) <= room || (try.short && try.sep == " │ ") {
+			return []string{strip, rule}
 		}
 	}
-	return []string{strip, strings.TrimRight(rule, " ")}
+	return nil
 }
 
 // groupTitle is a group menu's title: its top-menu label.

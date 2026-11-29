@@ -94,7 +94,7 @@ func TestTabs_TheLegendNamesTheTabKeys(t *testing.T) {
 	m := projectTabs(t)
 	for _, state := range []viewState{viewObservations, viewConcepts, viewRecords} {
 		m.setState(state)
-		if v := m.View().Content; !strings.Contains(v, "o c r tabs") || !strings.Contains(v, "q back") {
+		if v := m.View().Content; !strings.Contains(v, "o c r p N tabs") || !strings.Contains(v, "q back") {
 			t.Errorf("%s: the legend lacks the tab keys:\n%s", viewStateNames[state], v)
 		}
 	}

@@ -138,6 +138,35 @@ func applyRecordEdit(kb *knowledge.KnowledgeBase, rec *knowledge.Record, root, w
 	if err != nil {
 		return "", err
 	}
+	edited, err = replaceFileGuarded(path, wantSum, draft)
+	if err != nil {
+		return edited, err
+	}
+	if err := cmdIngest(kb, nil, false, []string{filepath.Dir(path), "--root", root}, io.Discard); err != nil {
+		return "", fmt.Errorf("the file was written but ingesting it failed: %w", err)
+	}
+	return "", nil
+}
+
+/** replaceFileGuarded puts a draft in a file if the file still has the checksum it
+ * had when the editor started: the draft is written to a temporary file beside it
+ * and renamed, so a crash leaves one whole file. When the file changed meanwhile
+ * nothing is overwritten: the draft is written beside it as NAME.edited and the
+ * error wraps errEditConflict. It writes nothing to the database.
+ *
+ * Parameters:
+ *   path (string) — the file to replace
+ *   wantSum (string) — sumBytes of the file as it was when the editor started
+ *   draft ([]byte) — the validated draft
+ *
+ * Returns:
+ *   edited (string) — the NAME.edited path on a conflict, else ""
+ *   err (error) — nil when replaced; errEditConflict (wrapped) on a conflict
+ *
+ * Example:
+ *   edited, err := replaceFileGuarded(path, sumBytes(raw), draft)
+ */
+func replaceFileGuarded(path, wantSum string, draft []byte) (edited string, err error) {
 	current, err := os.ReadFile(path)
 	if err != nil {
 		return "", fmt.Errorf("reading %s: %w", path, err)
@@ -171,9 +200,6 @@ func applyRecordEdit(kb *knowledge.KnowledgeBase, rec *knowledge.Record, root, w
 	if werr != nil {
 		os.Remove(tmpName)
 		return "", fmt.Errorf("writing %s: %w", path, werr)
-	}
-	if err := cmdIngest(kb, nil, false, []string{filepath.Dir(path), "--root", root}, io.Discard); err != nil {
-		return "", fmt.Errorf("the file was written but ingesting it failed: %w", err)
 	}
 	return "", nil
 }

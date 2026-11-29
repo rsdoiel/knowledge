@@ -203,9 +203,9 @@ func TestTUIKeys_ASearchTermStartingWithQIsSearched(t *testing.T) {
 func TestTUIKeys_EveryScreenShowsItsKeys(t *testing.T) {
 	for state, want := range map[viewState][]string{
 		viewProjects:     {"Enter open", "/ filter", "q back"},
-		viewObservations: {"o c r tabs", "/ filter", "q back"},
-		viewConcepts:     {"o c r tabs", "/ filter", "q back"},
-		viewRecords:      {"o c r tabs", "/ filter", "q back"},
+		viewObservations: {"o c r p N tabs", "/ filter", "q back"},
+		viewConcepts:     {"o c r p N tabs", "/ filter", "q back"},
+		viewRecords:      {"o c r p N tabs", "/ filter", "q back"},
 		viewSearch:       {"/ filter", "q back"},
 	} {
 		view := browserAt(t, state).View().Content

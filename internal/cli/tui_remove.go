@@ -270,7 +270,7 @@ func (m *tuiModel) removeSelected() (tea.Model, tea.Cmd) {
 			}
 			return m.beginRemoval(p, err)
 		}
-	case viewRecords, viewRecordScope:
+	case viewRecords, viewPlans, viewRecordScope:
 		ref, ok := m.selectedRecordRef()
 		if !ok {
 			return m, nil
@@ -378,6 +378,20 @@ func (m *tuiModel) reloadAfterRemoval() {
 			return
 		}
 		keep(&m.recordList, at)
+	case viewPlans:
+		at := m.planList.Index()
+		if err := m.loadPlans(); err != nil {
+			m.setErr(err)
+			return
+		}
+		keep(&m.planList, at)
+	case viewNotes:
+		at := m.noteList.Index()
+		if err := m.loadNotes(); err != nil {
+			m.setErr(err)
+			return
+		}
+		keep(&m.noteList, at)
 	case viewRecordScope:
 		at := m.scopeList.Index()
 		if err := m.loadRecordScope(); err != nil {

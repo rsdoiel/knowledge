@@ -98,8 +98,16 @@ workspace directory, its database and what it holds, because a machine can have
 more than one workspace. A group opens its own menu of the things that need no
 selection; rows that are not built yet are dimmed with the release that brings
 them, and choosing one prints the command that does the same. Projects: Browse
-shows the projects, and opening a project shows its observations, concepts and
-records as tabs with their counts. Records: Browse (newest first) and Pending
+shows the projects, and opening a project shows its observations, concepts,
+records, plans and notes as tabs with their counts. Plans are the project's designs
+and plans (its records of those kinds, so everything a record can do works there);
+Notes are its documents that live under notes/. Both read the database, so a file
+on disk that is not in it, or has changed since, is counted at the top of the tab
+and i ingests it (for plans, as kb ingest does for the design and plans
+directories; for notes, as kb document ingest does for each file). Opening
+a tab writes nothing. Enter reads a plan or a note in the pager and e edits it, as on
+the Records tab; a note can always be edited, and the edit checks only that its
+frontmatter, if it has one, still parses. Records: Browse (newest first) and Pending
 (oldest first) show one line a record, in the scope kb record list would
 use, and a widens it to every scope. Search opens a menu of scopes (everywhere,
 the workspace tier, one row per kind, and the project you are in); a row opens a
@@ -111,8 +119,8 @@ no term, or with only a scope, opens this menu or this prompt on a terminal.
 Keys: the arrow keys or j and k move; Enter opens; / filters the list in front of
 you as you type (Enter keeps the filter, Esc clears it); S searches, with the
 scope of the screen you are on (a project's tabs search that project, a Browse list
-its kind: concepts, documents or sources); o, c and r switch
-a project's tabs. q goes back to the screen above (the project list to the
+its kind: concepts, documents or sources); o, c, r, p and N switch
+a project's tabs (observations, concepts, records, plans, notes). q goes back to the screen above (the project list to the
 Projects menu, a group menu to the top menu) and quits at the top menu. Esc
 cancels something in progress, such as a search being typed, and does nothing
 otherwise, so it never closes a screen. Ctrl-C quits from anywhere. A line at

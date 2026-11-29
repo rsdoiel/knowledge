@@ -158,7 +158,7 @@ func (m *tuiModel) canOpenCommand() bool {
 	}
 	switch m.state {
 	case viewMenu, viewGroup, viewProjects, viewObservations, viewConcepts,
-		viewRecords, viewRecordScope, viewSearch, viewReviewQueue:
+		viewRecords, viewPlans, viewNotes, viewRecordScope, viewSearch, viewReviewQueue:
 		return true
 	}
 	return false
