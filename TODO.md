@@ -1510,3 +1510,10 @@ stale duplicates once that was noticed.
   `description`, left `abstract` unread and showed a missing summary as `unsummarized`; knowledge DR-0095 (proposed) says so, and
   `documentdescription_test.go` holds it. No behavior changed. Open: the list of copied blog abstracts DR-0010 mentions (a read-only
   report; the author says whether it is wanted); `abstract` as a fallback for `description` is still a separate request.
+
+## GitHub
+
+- [ ] issue #3 semantic experimental module is problematic
+      I like the idea of the semantic module but it makes knowledge cgo dependent. I haven't actually used the feature much so far so I think it might be time to document the experiment then remove it so there is a better release process.
+- [ ] issue #4 Integrate a Markdown search engine
+      I've created a Markdown search module, CMarkFind, and since the corpus of the agents tree structure is largely Markdown documents it makes sense for that to be indexed and search able. I also think it makes sense to be able to at external references the the knowledge base discoverable through search (thinking of this as an indirect memory).  The knowledge base is about curating information so integrating this makes sense.
