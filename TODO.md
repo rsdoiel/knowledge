@@ -1,7 +1,9 @@
 
 # Action items
 
-- [ ] For the individual Project view, tab/shift+tab or right/left should be supported to cyclce through observations, concepts, records, plans and notes views
+- [ ] For the individual Project view, tab/shift+tab or right/left arrow should be supported to cyclce through observations, concepts, records, plans and notes views
+
+- [ ] When browsing the projects, the list should be in alphabetical order, the order appears random right now.
 
 - [x] We need to improve the release process. Probably just integrate the `go release edit` into the sequence so the two levels of the reposities get handle correctly. Otherwise we can abandon the semantic or or turning it into a separate module in it's own github.com/rsdoiel namespace. *Done 2026-11-29 (v0.0.33): `release.bash` offers to publish the draft with `gh release edit --draft=false` and then tags the nested module itself; `semantic` stays nested. Not yet exercised against GitHub: the first real release is its live test.*
 
