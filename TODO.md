@@ -1,6 +1,8 @@
 
 # Action items
 
+- [ ] The command line `kb ingest` should accept a project name or "workspace" to do the ingest from rather than requiring a path to the project or workspace
+
 - [ ] For the individual Project view, tab/shift+tab or right/left arrow should be supported to cyclce through observations, concepts, records, plans and notes views
 
 - [ ] When browsing the projects, the list should be in alphabetical order, the order appears random right now.
