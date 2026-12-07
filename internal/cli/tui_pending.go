@@ -113,7 +113,7 @@ func (m *tuiModel) ingestProject() (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// ingestWorkspace is I on the project list: it ingests the whole workspace and
+// ingestWorkspace is I on the project list, and the top menu's Ingest: it ingests the whole workspace and
 // reloads the list, which may gain projects.
 func (m *tuiModel) ingestWorkspace() (tea.Model, tea.Cmd) {
 	s, err := m.ingestRun(recordRoot(m.kb, recordFlags{}), "workspace", false)

@@ -234,7 +234,8 @@ tree with every scope, which a widens), the command's own output is shown on a
 screen you leave with q, and so is the command that does the same. A scope with no
 decisions directory says so and nothing is created.
 
-Ingest (top menu), Records → Fuzzy-tag… and Documents → Ingest a document…, Tag… and
+Ingest (top menu) ingests the workspace at once, as I does on the project list.
+Records → Fuzzy-tag… and Documents → Ingest a document…, Tag… and
 Fuzzy-tag… show a plan first: the command's own --dry-run output, scrollable with
 j and k, with nothing written. y applies it by running the same command without
 --dry-run, and the result is shown with the command that does the same; n, q and Esc

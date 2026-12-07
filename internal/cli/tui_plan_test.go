@@ -60,10 +60,18 @@ func addRecordFile(t *testing.T, root string) {
 		Body: "\nIt uses [[Fresh]] things.\n"}.write(t, dir)
 }
 
+// planIngestByCommand types `ingest NAME` on the command line, which plans first.
+// The menu's Ingest does not: it ingests the workspace, as I does.
+func planIngestByCommand(t *testing.T, m *tuiModel) *tuiModel {
+	t.Helper()
+	m, _ = press(t, m, append(append([]tea.Msg{ch(':')}, typed("ingest clasm")...), keyEnter)...)
+	return m
+}
+
 func TestPlan_IngestShowsTheDryRunAndOnlyYApplies(t *testing.T) {
 	m, root, kb := planModel(t)
 	addRecordFile(t, root)
-	m = openRow(t, m, "Ingest")
+	m = planIngestByCommand(t, m)
 	if m.state != viewPlan {
 		t.Fatalf("state = %s, want the plan", viewStateNames[m.state])
 	}
@@ -90,7 +98,7 @@ func TestPlan_IngestShowsTheDryRunAndOnlyYApplies(t *testing.T) {
 		t.Fatalf("state = %s, want the result", viewStateNames[m.state])
 	}
 	v = m.View().Content
-	for _, want := range []string{"1 added", "concept: created Fresh", "equivalent:", "kb ingest agents/projects/clasm/decisions"} {
+	for _, want := range []string{"1 added", "concept: created Fresh", "equivalent:", "kb ingest clasm"} {
 		if !strings.Contains(v, want) {
 			t.Errorf("the result lacks %q:\n%s", want, v)
 		}
@@ -106,7 +114,7 @@ func TestPlan_EveryCancelAppliesNothing(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			m, root, kb := planModel(t)
 			addRecordFile(t, root)
-			m = openRow(t, m, "Ingest")
+			m = planIngestByCommand(t, m)
 			m, cmd := press(t, m, key)
 			if isQuit(cmd) || m.state != viewMenu {
 				t.Fatalf("state %s (quit %v), want the menu", viewStateNames[m.state], isQuit(cmd))
@@ -124,7 +132,7 @@ func TestPlan_EveryCancelAppliesNothing(t *testing.T) {
 func TestPlan_OnlyYApplies(t *testing.T) {
 	m, root, kb := planModel(t)
 	addRecordFile(t, root)
-	m = openRow(t, m, "Ingest")
+	m = planIngestByCommand(t, m)
 	m, _ = press(t, m, keyEnter, ch('j'), ch('a'), tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}) // nothing here applies
 	if m.state != viewPlan {
 		t.Fatalf("state = %s; a key that is not y must not leave the plan", viewStateNames[m.state])
@@ -310,7 +318,7 @@ func TestPlan_TheDocumentRowsAreAllBuilt(t *testing.T) {
 
 // ─── the real binary ─────────────────────────────────────────────────────────
 
-func TestBinary_TUIIngestPlanThenApplyOnATerminal(t *testing.T) {
+func TestBinary_TUIMenuIngestOnATerminal(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		t.Skip("pseudo-terminal test is Linux only")
 	}
@@ -318,18 +326,13 @@ func TestBinary_TUIIngestPlanThenApplyOnATerminal(t *testing.T) {
 	_, root, kb := planModel(t)
 	addRecordFile(t, root)
 	master, screen, wait := startOnATerminal(t, root, "-i")
-	screen.waitFor(t, "bring record files into the database")
+	screen.waitFor(t, "bring the workspace's files into the database")
 	master.WriteString("jjjjjjj\r") // Ingest is the eighth row
-	screen.waitFor(t, "concept: would create Fresh")
-	if ok, _ := kb.HasConcept("Fresh"); ok {
-		t.Fatal("the plan created the concept")
-	}
-	master.WriteString("y")
-	screen.waitFor(t, "concept: created Fresh")
+	screen.waitFor(t, "ingested the workspace: 1 added")
 	if ok, _ := kb.HasConcept("Fresh"); !ok {
-		t.Error("the apply did not create the concept")
+		t.Error("the ingest did not create the concept")
 	}
-	master.WriteString("qq")
+	master.WriteString("q")
 	if code := wait(); code != 0 {
 		t.Errorf("exit = %d, want 0:\n%s", code, screen.text())
 	}

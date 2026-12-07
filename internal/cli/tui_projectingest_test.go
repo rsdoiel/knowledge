@@ -105,3 +105,27 @@ func TestProjectIngest_AResizeReachesEveryTab(t *testing.T) {
 		}
 	}
 }
+
+// The top menu's Ingest is the project list's I.
+func TestProjectIngest_TheTopMenuIngestIsI(t *testing.T) {
+	p := newProjectFS(t)
+	addPending(t, p)
+	m, err := newTUIModelAt(p.kb, nil, tuiStart{state: viewMenu})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, it := range topMenu() {
+		if it.Verb == "ingest" {
+			m.menuCursor = i
+		}
+	}
+	records, documents := rowCounts(t, p.kb)
+	m, _ = press(t, m, keyEnter)
+	r, d := rowCounts(t, p.kb)
+	if r != records+2 || d != documents+1 {
+		t.Errorf("records %d->%d, documents %d->%d, want +2 and +1", records, r, documents, d)
+	}
+	if m.state != viewMenu || !strings.Contains(m.notice, "ingested the workspace: 3 added") {
+		t.Errorf("state %s, notice %q", viewStateNames[m.state], m.notice)
+	}
+}

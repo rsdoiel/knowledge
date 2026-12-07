@@ -157,7 +157,7 @@ var verbTable = []verbSpec{
 		Flags: []string{"--in"}},
 	{Name: "index", Summary: "generate a decisions/index.md from a directory of records", Menu: mi("Index", "regenerate a decisions/index.md", 9, "", "kb index PATH"), Class: classDirect,
 		Flags: []string{"--stdout", "--check", "--all"}},
-	{Name: "ingest", Summary: "index a tree of decision records into the knowledge base", Menu: mi("Ingest", "bring record files into the database", 8, "", "kb ingest PATH"), Class: classPlanApply,
+	{Name: "ingest", Summary: "index a tree of decision records into the knowledge base", Menu: mi("Ingest", "bring the workspace's files into the database", 8, "", "kb ingest workspace"), Class: classPlanApply,
 		Flags: []string{"--root", "--dry-run"}},
 	{Name: "init", Summary: "create a new, empty workspace", Class: classCLIOnly},
 	{Name: "link", Summary: "link projects or observations to concepts", Subverbs: []subverbSpec{

@@ -707,7 +707,7 @@ func (m *tuiModel) updateMenu(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		case it.Verb == "index":
 			return m.runDirect("index")
 		case it.Verb == "ingest":
-			return m.planIngest()
+			return m.ingestWorkspace()
 		case it.Verb == "check-db":
 			return m.showRead([]string{"check-db"})
 		case !it.Built:

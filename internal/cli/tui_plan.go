@@ -135,36 +135,6 @@ func runCapture(run func(out *bytes.Buffer) error) (string, error) {
 	return out.String(), err
 }
 
-// planIngest plans `kb ingest DIR` for the current Records scope.
-func (m *tuiModel) planIngest() (tea.Model, tea.Cmd) {
-	dir, rel, _, err := m.decisionsTarget()
-	if err != nil {
-		m.notice = err.Error()
-		return m, nil
-	}
-	text, err := runCapture(func(out *bytes.Buffer) error {
-		return cmdIngest(m.kb, nil, false, []string{dir, "--dry-run"}, out)
-	})
-	if err != nil && strings.TrimSpace(text) == "" {
-		m.notice = err.Error()
-		return m, nil
-	}
-	if err != nil {
-		text += "\nerror: " + err.Error()
-	}
-	m.beginPlan(&planFlow{
-		title:      "Ingest — " + rel,
-		text:       text,
-		equivalent: "kb ingest " + rel,
-		apply: func() (string, error) {
-			return runCapture(func(out *bytes.Buffer) error {
-				return cmdIngest(m.kb, nil, false, []string{dir}, out)
-			})
-		},
-	}, m.state)
-	return m, nil
-}
-
 // withProject builds a plan for a project: the scope's, or, with every scope,
 // the one the person names first.
 func (m *tuiModel) withProject(heading string, build func(project string) (*planFlow, error)) (tea.Model, tea.Cmd) {
