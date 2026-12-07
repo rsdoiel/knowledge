@@ -21,7 +21,38 @@
 <h1 id="changes">Changes</h1>
 <p>Reconstructed for v0.0.1 through v0.0.3 from each tag’s
 <code>codemeta.json</code> release notes; maintained going forward.</p>
-<h2 id="unreleased">Unreleased</h2>
+<h2 id="v0.0.34-2026-12-07">v0.0.34 — 2026-12-07</h2>
+<h3 id="added">Added</h3>
+<ul>
+<li><strong><code>kb ingest</code> takes a project name or
+<code>workspace</code></strong> (knowledge DR-0102).
+<code>kb ingest NAME</code> reads <code>agents/projects/NAME</code> and
+<code>kb ingest workspace</code> the whole <code>agents/</code> tree,
+from anywhere in the workspace; a project name wins over a directory of
+the same name. Both also ingest the markdown files under
+<code>notes/</code> as documents, counted on a <code>notes:</code> line
+(<code>notes</code> with <code>--json</code>). A directory argument
+reads records only.</li>
+<li><strong>The interface marks what is not ingested</strong> (#5):
+<code>name (+3)</code> on the project list, <code>Records (12 +2)</code>
+on a project’s tabs, and a line above the list naming the key.
+<code>i</code> on any of a project’s tabs runs
+<code>kb ingest NAME</code>, <code>I</code> on the project list runs
+<code>kb ingest workspace</code>. The result reports statuses that came
+from files and concepts created.</li>
+<li><strong>Tab and Right, Shift+Tab and Left, step through a project’s
+tabs</strong>, wrapping.</li>
+</ul>
+<h3 id="changed">Changed</h3>
+<ul>
+<li><strong>Projects are listed alphabetically, ignoring case</strong>,
+in <code>kb project list</code> and the interface.</li>
+<li><strong>The top menu’s Ingest ingests the workspace at
+once</strong>, with no plan screen, as <code>I</code> does.
+<code>ingest</code> typed on the interface’s command line still shows a
+plan first.</li>
+<li>Requires <code>github.com/rsdoiel/fountain</code> v1.0.5.</li>
+</ul>
 <h3 id="removed">Removed</h3>
 <ul>
 <li><strong>Semantic search</strong> (the preview), which now continues
@@ -34,6 +65,14 @@ the interface’s search-mode toggle, and the nested
 </ul>
 <h3 id="upgrading">Upgrading</h3>
 <ul>
+<li><strong><code>kb ingest</code> reads only the workspace’s
+<code>agents/</code> tree.</strong> A directory outside it is a usage
+error (exit 2), so records kept elsewhere (for example
+<code>PROJECT/decisions</code>) must move under <code>agents/</code>
+before they can be ingested.</li>
+<li><code>kb ingest NAME</code> and <code>kb ingest workspace</code> add
+notes to the document review queue; the first run may add many. Preview
+with <code>--dry-run</code>.</li>
 <li>The removed options and verbs are now usage errors (exit 2).</li>
 <li><code>kb</code> no longer uses
 <code>agents/knowledge.vectors.db</code>, <code>agents/models/</code> or
@@ -52,7 +91,7 @@ tags remain.</li>
 <li><strong>update release.bash</strong> after much debugging got a
 simplified release.bash working</li>
 </ul>
-<h3 id="added">Added</h3>
+<h3 id="added-1">Added</h3>
 <ul>
 <li><strong>Edit a record, a plan or a note from the interface.</strong>
 <code>e</code> on a proposed record (the Records screens and tab, the
@@ -93,7 +132,7 @@ and on <code>y</code> goes straight on to require the new version in
 leaves the draft alone and waits for you to publish it, as before. Test:
 <code>TestReleasePublishesDraftWithGh</code>.</li>
 </ul>
-<h3 id="changed">Changed</h3>
+<h3 id="changed-1">Changed</h3>
 <ul>
 <li><strong><code>u</code> (supersede) and <code>l</code> (link) choose
 the other record from a list.</strong> A filterable list of records
@@ -116,7 +155,7 @@ terminal the longer legend shortens <code>status</code>,
 it is tight.</li>
 </ul>
 <h2 id="v0.0.32-2026-11-20">v0.0.32 — 2026-11-20</h2>
-<h3 id="added-1">Added</h3>
+<h3 id="added-2">Added</h3>
 <ul>
 <li><strong>Designs and plans are records</strong> (knowledge DR-0096).
 <code>kb record new --kind design</code> writes a design brief as
@@ -194,7 +233,7 @@ ingested</strong>
 instead of the same “no record” as for a record that does not exist. The
 exit code stays 1.</li>
 </ul>
-<h3 id="changed-1">Changed</h3>
+<h3 id="changed-2">Changed</h3>
 <ul>
 <li><strong>Building from source needs Go 1.27.4 or later</strong> (was
 1.27.3): <code>go.mod</code>, <code>semantic/go.mod</code>,
@@ -229,7 +268,7 @@ workspace DR-0012 and resume an interrupted draft release (DR-0013); the
 Makefile has the DR-0012 flow.</li>
 </ul>
 <h2 id="v0.0.31-2026-11-09">v0.0.31 — 2026-11-09</h2>
-<h3 id="changed-2">Changed</h3>
+<h3 id="changed-3">Changed</h3>
 <ul>
 <li><strong>An error is also written to standard output under
 <code>--json</code></strong> (workspace DR-0011). The plain
@@ -245,7 +284,7 @@ error object on standard output. Warnings and notes are plain text on
 standard error only. Text mode is unchanged. The usage page is no longer
 printed after an unknown verb under <code>--json</code>.</li>
 </ul>
-<h3 id="added-2">Added</h3>
+<h3 id="added-3">Added</h3>
 <ul>
 <li><strong><code>kb record relates-to REF TARGET [--remove]</code></strong>
 adds (or removes) a <code>relates_to</code> link in the citing record’s
@@ -322,7 +361,7 @@ Decision: DR-0090; plan:
 without that reaching a later prompt. A draft is stored with a status,
 who drafted it and an optional confidence, and stays out of search and
 recall until a person promotes it at a terminal.</p>
-<h3 id="added-3">Added</h3>
+<h3 id="added-4">Added</h3>
 <ul>
 <li><strong><code>kb observation add --draft --by WHO [--confidence N]</code></strong>
 records a draft (<code>--json</code> prints
@@ -352,7 +391,7 @@ only.</li>
 <code>Status</code>, <code>GeneratedBy</code> and
 <code>Confidence</code>.</li>
 </ul>
-<h3 id="changed-3">Changed</h3>
+<h3 id="changed-4">Changed</h3>
 <ul>
 <li><strong>A draft is hidden everywhere an observation is
 read:</strong> <code>kb search</code>, <code>kb concept recall</code>
@@ -400,7 +439,7 @@ MB against 21 MB) finds rows by meaning, offline. The plain
 <code>kb</code> registers no embedder and behaves as before;
 <code>kb search TERM</code> output is byte-identical (a golden-file test
 proves it).</p>
-<h3 id="added-4">Added</h3>
+<h3 id="added-5">Added</h3>
 <ul>
 <li><strong><code>kb search -semantic TERM</code> and
 <code>-hybrid TERM</code>, with <code>-min-score N</code>.</strong> Rows
@@ -447,7 +486,7 @@ no embedding dependency.</li>
 that reports recall at 5 and 10 and mean reciprocal rank for lexical,
 semantic and hybrid, and guards the measured numbers.</li>
 </ul>
-<h3 id="changed-4">Changed</h3>
+<h3 id="changed-5">Changed</h3>
 <ul>
 <li><strong>Building from source needs Go 1.27.3 or later</strong> (was
 1.26.4): the root <code>go.mod</code>, <code>codemeta.json</code>,
@@ -514,7 +553,7 @@ the exit codes; tests <code>TestVerbs_UnreadableDatabaseIsExit77</code>
 and <code>TestOpen_UnreadableDatabaseIsAPermissionError</code>, red
 first.</li>
 </ul>
-<h3 id="changed-5">Changed</h3>
+<h3 id="changed-6">Changed</h3>
 <ul>
 <li><strong>Every manual page has an EXIT STATUS and a SEE ALSO
 section.</strong> Thirteen pages had no EXIT STATUS
@@ -649,7 +688,7 @@ help audit found every flag in every help topic accepted by the code
 (144 synopsis flags probed) and every verb-table subverb in its
 synopsis.</p>
 <h2 id="v0.0.26-2026-10-20">v0.0.26 — 2026-10-20</h2>
-<h3 id="changed-6">Changed</h3>
+<h3 id="changed-7">Changed</h3>
 <ul>
 <li><strong>The story verbs are faster on long works.</strong>
 <code>StoryTimeline</code> and <code>WhoKnows</code> asked “is this
@@ -670,7 +709,7 @@ letter included, stays <code>unknown-fact</code>.</li>
 <h2 id="v0.0.25-2026-10-19">v0.0.25 — 2026-10-19</h2>
 <p>Plan:
 <code>agents/projects/knowledge/plans/release-plan-v0.0.25.md</code>.</p>
-<h3 id="added-5">Added</h3>
+<h3 id="added-6">Added</h3>
 <ul>
 <li><p><strong>Several scenes in one Markdown file</strong> (DR-0082,
 extending DR-0075 and DR-0078). A Markdown heading with a scene id is a
@@ -790,7 +829,7 @@ cite, and a source hit lists the projects that cite it.
 <code>Open</code> indexes the sources of an older database.</li>
 </ul></li>
 </ul>
-<h3 id="changed-7">Changed</h3>
+<h3 id="changed-8">Changed</h3>
 <ul>
 <li><p><strong>The interface runs on the Bubble Tea v2 stack</strong>
 (DR-0084; Bubble Tea 2.1, Bubbles 2.2, Lip Gloss 2.0). The old library
@@ -871,7 +910,7 @@ scenes become story events, concepts have a kind, wikilinks accept a
 display alias, and <code>kb story timeline</code> and
 <code>kb story check</code> list and check the events. The plan was
 <code>agents/projects/knowledge/plans/release-plan-v0.0.23-v0.0.24.md</code>.</p>
-<h3 id="added-6">Added</h3>
+<h3 id="added-7">Added</h3>
 <ul>
 <li><strong>Concept kinds</strong> (DR-0078). <code>character</code>,
 <code>place</code>, <code>theme</code> or <code>other</code>, the
@@ -949,7 +988,7 @@ package</strong> (<code>storyapi_test.go</code>): ingest a manuscript,
 give characters a kind, list events, check, move to a second database
 and rebuild there, delete a document.</li>
 </ul>
-<h3 id="changed-8">Changed</h3>
+<h3 id="changed-9">Changed</h3>
 <ul>
 <li><strong>fountain 1.0.3 is required.</strong> It types boneyards and
 carries the scene number; <code>go.mod</code> takes the release. A
@@ -984,7 +1023,7 @@ machine are fixed (completion on macOS, and dated notes read as decision
 records). The decisions are knowledge DR-0076 and DR-0077, both
 proposed; the plan is
 <code>agents/projects/knowledge/plans/release-plan-v0.0.23-v0.0.24.md</code>.</p>
-<h3 id="added-7">Added</h3>
+<h3 id="added-8">Added</h3>
 <ul>
 <li><strong><code>kb document ingest</code> offers frontmatter for a
 note that has none</strong> (DR-0076). On a terminal, a file with no
@@ -1045,7 +1084,7 @@ version.</li>
 <code>KBSearchResult</code> carries <code>Ref</code>,
 <code>Status</code>, <code>Passage</code> and <code>Section</code>.</li>
 </ul>
-<h3 id="changed-9">Changed</h3>
+<h3 id="changed-10">Changed</h3>
 <ul>
 <li><strong><code>kb completion bash -install</code> adds a line to the
 bash startup file</strong> (<code>~/.bashrc</code>; on macOS the first
@@ -1103,7 +1142,7 @@ updated by this release: run
 <code>design/scoped-search-design.md</code>), <code>/</code> filters
 every list, and every row of the interface’s menus is built (the design
 is <code>design/tui-keys-and-write-flows-design.md</code>).</p>
-<h3 id="added-8">Added</h3>
+<h3 id="added-9">Added</h3>
 <ul>
 <li><strong><code>kb search SCOPE/[KIND] TERM</code>: search scoped by a
 path</strong> (DR-0073, DR-0074).
@@ -1183,7 +1222,7 @@ unchanged): <code>SearchScoped</code> with <code>SearchScope</code>,
 and <code>KBSearchResult</code> carries <code>SourceID</code> and
 <code>ProjectID</code>.</li>
 </ul>
-<h3 id="changed-10">Changed</h3>
+<h3 id="changed-11">Changed</h3>
 <ul>
 <li><strong><code>/</code> no longer starts the search</strong>;
 <code>S</code> does, and the screens’ legends name <code>/ filter</code>
@@ -1233,7 +1272,7 @@ text says where the project and tier come from. The
 <code>kb index</code> and <code>kb record fmt</code> examples are
 corrected too.</li>
 </ul>
-<h3 id="changed-11">Changed</h3>
+<h3 id="changed-12">Changed</h3>
 <ul>
 <li><strong>The built-in record viewer can find text:</strong>
 <code>/</code> finds (case-insensitive), <code>n</code> and
@@ -1255,7 +1294,7 @@ items U1 to U7). Written and tested red first, including the built
 binary on a pseudo-terminal. The race detector passed on darwin/arm64 at
 <code>5fd9b2e</code>; the interface was tried by hand on Raspberry Pi OS
 and macOS. It has not been run on Windows.</p>
-<h3 id="added-9">Added</h3>
+<h3 id="added-10">Added</h3>
 <ul>
 <li><strong>The removing gate</strong> (DR-0067, DR-0064 amendment; plan
 item U3). <code>d</code> deletes the selected project (the project
@@ -1415,7 +1454,7 @@ terminal has reported a size.</li>
 and a legend that is wider than the window drops its spacing, then its
 movement hint, instead of losing its last key.</li>
 </ul>
-<h3 id="changed-12">Changed</h3>
+<h3 id="changed-13">Changed</h3>
 <ul>
 <li><strong><code>cmt</code> is no longer part of
 <code>make</code>.</strong> <code>make build</code> compiles the program
@@ -1447,7 +1486,7 @@ detector passed on darwin/arm64 at the last code commit
 The interface was tried by hand in a real terminal on Linux. The next
 release, v0.0.20, brings the rest of the writes behind the same
 gates.</p>
-<h3 id="added-10">Added</h3>
+<h3 id="added-11">Added</h3>
 <ul>
 <li><strong><code>kb verbs</code> prints the verb table</strong>
 (DR-0059). One table in <code>cmd/kb/verbtable.go</code> now describes
@@ -1485,7 +1524,7 @@ same.</li>
 DR-0067 names; the table classes them so and a test pins the full
 set.</li>
 </ul>
-<h3 id="added-11">Added</h3>
+<h3 id="added-12">Added</h3>
 <ul>
 <li><strong>The first write in the TUI: read a record and set its
 status</strong> (DR-0066, DR-0065, DR-0067, DR-0061). On the Records
@@ -1508,7 +1547,7 @@ record. Tested at unit level with a pager seam, and on a pseudo-terminal
 with a pager that waits for a key, showing the terminal is handed over
 and taken back.</li>
 </ul>
-<h3 id="changed-13">Changed</h3>
+<h3 id="changed-14">Changed</h3>
 <ul>
 <li><strong>The TUI opens at a menu, in a frame, with tabs</strong>
 (DR-0066 and its 2026-10-09 amendment). Bare <code>kb</code> on a
@@ -1598,7 +1637,7 @@ Everything was written and tested red first. The release shipped before
 the race detector was run; it was run afterwards, on darwin/arm64 (Go
 1.26.5) at the release commit <code>258600d</code>, and both packages
 pass (the Linux-only pseudo-terminal tests skip there).</p>
-<h3 id="changed-14">Changed</h3>
+<h3 id="changed-15">Changed</h3>
 <ul>
 <li><p><strong><code>kb record set-status</code> follows a transition
 table</strong> (DR-0060). It used to write any status on any record. Now
@@ -1636,7 +1675,7 @@ file mode, so <code>&lt; /dev/null</code> does not count.
 <code>golang.org/x/sys</code> are now direct dependencies; both were
 already built into <code>kb</code> through bubbletea.</p></li>
 </ul>
-<h3 id="added-12">Added</h3>
+<h3 id="added-13">Added</h3>
 <ul>
 <li><strong><code>kb record set-status REF</code> with no status is a
 review</strong> (DR-0060): the record is shown through
@@ -1669,7 +1708,7 @@ at the last code commit and the suite passed; the new commands were
 checked read-only, with a scratch build, against both the Laboratory and
 the WorkLab workspaces (277 records, 23 projects in the second, with
 <code>DR-0001</code> repeated ten times).</p>
-<h3 id="added-13">Added</h3>
+<h3 id="added-14">Added</h3>
 <ul>
 <li><strong>A workspace is found by walking up</strong> (DR-0058): from
 the current directory to the nearest ancestor with
@@ -1712,7 +1751,7 @@ every <code>proposed</code> record in scope, oldest first, with the
 other <code>list</code> filters. <code>--status</code> is a usage
 error.</li>
 </ul>
-<h3 id="changed-15">Changed</h3>
+<h3 id="changed-16">Changed</h3>
 <ul>
 <li><strong>Listings name records by reference.</strong>
 <code>record list</code> starts each line with
@@ -1775,7 +1814,7 @@ was checked by sourcing the generated script in real bash and PowerShell
 (<code>TabExpansion2</code>) against the real workspace; that run found
 a placeholder left unsubstituted in the project-name path, which the
 unit tests had missed, and it is fixed and now tested.</p>
-<h3 id="added-14">Added</h3>
+<h3 id="added-15">Added</h3>
 <ul>
 <li><strong><code>kb completion bash|powershell [-install]</code></strong>
 (DR-0056): writes a shell completion script to standard output, or with
@@ -1820,7 +1859,7 @@ subverb” to “not found”), and nothing exits 70. That comparison was made
 before the <code>kb import</code> and <code>kb project add</code> fixes
 below, and <code>project add</code> on an existing name changes from
 exit 0 to 1.</p>
-<h3 id="added-15">Added</h3>
+<h3 id="added-16">Added</h3>
 <ul>
 <li><strong><code>kb concept show NAME [--limit N]</code></strong>
 (DR-0051): a concept’s description and identifier, and per kind
@@ -1884,7 +1923,7 @@ purpose.</li>
 <code>RecallByText</code> adds a project filter, the project and matched
 concepts on every hit, and the list of linked projects.</li>
 </ul>
-<h3 id="changed-16">Changed</h3>
+<h3 id="changed-17">Changed</h3>
 <ul>
 <li><strong><code>kb project add</code> refuses a name that already
 exists</strong> (DR-0055): exit 1,
@@ -1943,7 +1982,7 @@ the question that was asked, 2 says the command was wrong, and the
 change was checked by running the v0.0.13 build alongside the new one,
 387 commands in plain and <code>--json</code> mode, on a copy of the
 real database.</p>
-<h3 id="added-16">Added</h3>
+<h3 id="added-17">Added</h3>
 <ul>
 <li><strong>Removal verbs</strong> (DR-0050), so a mistake is fixable
 without raw SQL, which skips the search index:
@@ -1991,7 +2030,7 @@ that is not absolute, and a <code>--doi</code> that is not the bare
 <code>check-retractions</code> sends the DOI to Retraction Watch, and a
 mistyped one used to read as “not retracted”.</li>
 </ul>
-<h3 id="changed-17">Changed</h3>
+<h3 id="changed-18">Changed</h3>
 <ul>
 <li><strong>Bulk commands do everything they can, then exit with the
 class of the first failure</strong> instead of 0: <code>kb ingest</code>
@@ -2187,7 +2226,7 @@ The decisions behind the changes are DR-0040 to DR-0044. Every fix below
 was written red first, and the command-line changes were checked by
 running a build from before the change alongside the new one, on a copy
 of the real database.</p>
-<h3 id="added-17">Added</h3>
+<h3 id="added-18">Added</h3>
 <ul>
 <li><code>CleanName(kind, name)</code>, exported (DR-0042): trims
 surrounding whitespace from a project or concept name and refuses one
@@ -2204,7 +2243,7 @@ go before the verb, a name that begins with a dash follows
 <code>--</code>, and free text after a verb’s fixed arguments is taken
 as typed. EXIT STATUS now says exactly what 1 and 2 mean.</li>
 </ul>
-<h3 id="changed-18">Changed</h3>
+<h3 id="changed-19">Changed</h3>
 <ul>
 <li><strong>Usage errors exit 2</strong> (they exited 1; DR-0040).
 <code>kb -help</code> had always documented 2 for “usage error”, but
@@ -2393,7 +2432,7 @@ sweep of bugs that only showed up by running a build from before each
 change against the new one on real data. Every fix below was written red
 first, and each move was checked by diffing the old binary’s output
 against the new one, byte for byte.</p>
-<h3 id="added-18">Added</h3>
+<h3 id="added-19">Added</h3>
 <ul>
 <li><strong>The workflow logic is now library API</strong> (DR-0035).
 <code>cmd/kb</code> is <code>package main</code>, so everything
@@ -2452,7 +2491,7 @@ vocabulary (DR-0038): adopted, then abandoned. It differs from
 record’s body, by convention. <code>kb help record</code> documents
 it.</li>
 </ul>
-<h3 id="changed-19">Changed</h3>
+<h3 id="changed-20">Changed</h3>
 <ul>
 <li><strong>Concept names that begin or end in punctuation now
 match</strong> (DR-0037). <code>C++</code>, <code>F#</code> and
@@ -2530,7 +2569,7 @@ near-miss tagging, a frontmatter provenance generator, and fuzzy
 candidate clustering, each of which surfaced and fixed a real
 self-contradiction in its own design doc before shipping, verified by
 hand rather than trusting the design’s own worked examples.</p>
-<h3 id="added-19">Added</h3>
+<h3 id="added-20">Added</h3>
 <ul>
 <li><code>kb document fuzzy-tag --project NAME [--concept NAME,...] [--dry-run]</code>
 (DR-0032) catches what <code>tag</code>’s exact whole-word matching
@@ -2604,7 +2643,7 @@ unchanged.</li>
 v0.0.9, an answer to the foreign-ADR question open since 2026-09-15, and
 two corpus-improvement verbs that surface candidates for a human to
 confirm rather than committing anything themselves.</p>
-<h3 id="added-20">Added</h3>
+<h3 id="added-21">Added</h3>
 <ul>
 <li><code>kb concept suggest [--project NAME] [--limit N]</code>
 (DR-0028), a read-only verb that scans every record body and document
@@ -2638,7 +2677,7 @@ and fenced blocks, is auto-linked. <code>tag_density</code> is
 deliberately left counting the unfiltered text — it is the raw signal
 the threshold is applied to, not the threshold’s output.</li>
 </ul>
-<h3 id="changed-20">Changed</h3>
+<h3 id="changed-21">Changed</h3>
 <ul>
 <li><code>kb project rename OLD NEW</code> now completes for a project
 that owns records (DR-0026), lifting v0.0.9’s outright refusal. The fix
@@ -2721,7 +2760,7 @@ in favour of the per-file property the test was always really asserting
 for their mutable fields, and a multi-corpus mode for
 <code>index.md</code> — three items closed out of <code>TODO.md</code>,
 two of them correcting their own original diagnosis along the way.</p>
-<h3 id="added-21">Added</h3>
+<h3 id="added-22">Added</h3>
 <ul>
 <li><code>kb project rename OLD NEW</code> and
 <code>kb concept rename OLD NEW</code> (DR-0024) replace the only prior
@@ -2759,7 +2798,7 @@ directory.</li>
 <p>A bug-fix-and-small-features release: closing the
 <code>index.md</code> staleness gap at its source, and giving
 observations a correction path.</p>
-<h3 id="added-22">Added</h3>
+<h3 id="added-23">Added</h3>
 <ul>
 <li><code>kb index PATH --check</code> compares a fresh render against
 <code>PATH/index.md</code> byte-for-byte and fails with “does not exist”
@@ -2841,7 +2880,7 @@ result.</li>
 <code>knowledge</code> toward a small-model-friendly knowledge base:
 inline concept tagging, embedder-free concept-based retrieval, and
 narrative/article ingestion at graduated abstraction levels.</p>
-<h3 id="added-23">Added</h3>
+<h3 id="added-24">Added</h3>
 <ul>
 <li><code>kb ingest</code> resolves <code>[[Name]]</code> wikilinks in a
 record’s body, and its previously-unused <code>tags</code> frontmatter
@@ -2884,7 +2923,7 @@ every portability path, per the project’s standing rule that a table
 missing from the merge summary is a table whose loss goes
 unreported.</li>
 </ul>
-<h3 id="changed-21">Changed</h3>
+<h3 id="changed-22">Changed</h3>
 <ul>
 <li>The independent hand-rolled CLI flag/positional parsers in
 <code>ingest</code>, <code>record</code>, <code>source</code>, and the
@@ -2899,7 +2938,7 @@ unrecognized flag instead of silently dropping it.</li>
 <code>record_relations</code> were invisible to all three, so running
 <code>merge</code> (or an export/import round trip) discarded every
 decision record while reporting success (DR-0013).</p>
-<h3 id="added-24">Added</h3>
+<h3 id="added-25">Added</h3>
 <ul>
 <li><code>kb merge</code> carries
 <code>records</code>/<code>record_relations</code> in its union, reports
@@ -2934,7 +2973,7 @@ reorganisation moving process artifacts out of project repositories
 <code>agents/knowledge.db</code> in whatever directory it happens to be
 run from — a new <code>kb init</code> verb is now the explicit way to
 start a workspace (DR-0021, DR-0022).</p>
-<h3 id="added-25">Added</h3>
+<h3 id="added-26">Added</h3>
 <ul>
 <li><code>kb init [PATH]</code>: creates a schema-only, idempotent
 <code>agents/knowledge.db</code>, the same shape as
@@ -2943,7 +2982,7 @@ start a workspace (DR-0021, DR-0022).</p>
 location for a new record, relative to <code>--root</code> like every
 other stored record path.</li>
 </ul>
-<h3 id="changed-22">Changed</h3>
+<h3 id="changed-23">Changed</h3>
 <ul>
 <li><code>kb record new --project P</code> (no <code>--dir</code>) now
 writes to <code>agents/projects/P/decisions/</code> instead of
@@ -2974,7 +3013,7 @@ retrievable rather than living only in files the knowledge base never
 reads. The format is specified in
 <code>~/WorkLab/DECISION_RECORD_FORMAT.md</code>; this release is its
 reference implementation.</p>
-<h3 id="added-26">Added</h3>
+<h3 id="added-27">Added</h3>
 <ul>
 <li><strong>Schema</strong>: <code>records</code> and
 <code>record_relations</code>. A record’s identity is
@@ -3016,7 +3055,7 @@ field on <code>KBSearchResult</code>.</li>
 <li>Man pages for <code>kb-ingest(1)</code>, <code>kb-record(1)</code>,
 <code>kb-index(1)</code>.</li>
 </ul>
-<h3 id="changed-23">Changed</h3>
+<h3 id="changed-24">Changed</h3>
 <ul>
 <li><code>kb search</code> labels a hit by its source table rather than
 its own kind, so a decision record reads <code>[record]</code> rather

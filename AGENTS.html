@@ -67,7 +67,7 @@ verb table calls these <code>plan_apply</code>.</li>
 verb, a bare group (<code>kb record</code>) and <code>kb -i</code> need
 a terminal and exit 2 without one. Give the whole command.</li>
 <li><strong>Ingest one corpus at a time.</strong>
-<code>kb ingest NAME</code> (a project’s records), or
+<code>kb ingest NAME</code> (a project’s records and notes), or
 <code>kb ingest agents/decisions</code>. Ingest reads only the
 workspace’s <code>agents/</code> tree. A file named
 <code>YYYY-MM-DD-...md</code> is a note, not a record, and notes need no
@@ -139,7 +139,8 @@ source</td>
 <tr>
 <td><code>ingest</code></td>
 <td>plan_apply</td>
-<td>index a directory of record files</td>
+<td><code>kb ingest NAME</code>, <code>workspace</code> or a directory
+in <code>agents/</code></td>
 </tr>
 <tr>
 <td><code>index</code></td>

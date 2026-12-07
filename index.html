@@ -61,11 +61,12 @@ row per verb group, so using it teaches the command line:</p>
 └────────────────────────────────────────────────────────────────────────────┘</code></pre>
 <p>Every row is built; one that was not would be dimmed with the release
 that brings it, and choosing it would print the command that does the
-same. A project opens to its observations, concepts and records as tabs
-(<code>o</code>, <code>c</code>, <code>r</code>); Records → Browse and
-Pending list records in the scope <code>kb record list</code> would use,
-and <code>a</code> widens it. <code>q</code> goes back one screen (and
-quits at the top menu), <code>Esc</code> cancels only something in
+same. A project opens to its observations, concepts, records, plans and
+notes as tabs (<code>o</code>, <code>c</code>, <code>r</code>,
+<code>p</code>, <code>N</code>, or Tab and the arrows); Records → Browse
+and Pending list records in the scope <code>kb record list</code> would
+use, and <code>a</code> widens it. <code>q</code> goes back one screen
+(and quits at the top menu), <code>Esc</code> cancels only something in
 progress and never closes a screen, <code>Ctrl-C</code> quits from
 anywhere, and a line at the bottom of every screen lists the keys that
 apply. While you type, every key is text, <code>q</code> included.</p>
@@ -112,17 +113,18 @@ edited.</li>
 <li><em>Plans and Notes</em> (a project’s <code>p</code> and
 <code>N</code> tabs, beside Observations, Concepts and Records): a
 project’s designs and plans, and its documents under
-<code>notes/</code>. A line at the top counts the files on disk that are
-not yet ingested or have changed since, and <code>i</code> ingests them;
-Enter reads one and <code>e</code> edits it.</li>
+<code>notes/</code>. What is on disk and not yet ingested is marked on
+the project list and the tabs; <code>i</code> ingests the project
+(<code>kb ingest NAME</code>) and <code>I</code> on the project list the
+workspace. Enter reads one and <code>e</code> edits it.</li>
 <li><em>Removing</em> (<code>d</code> on a project, observation,
 concept, record, or a source or document in a Browse list;
 <code>u</code> to cut a link, from a project’s Concepts tab or from an
 observation): a screen shows what points at it and asks for its name or
 id to be typed exactly.</li>
-<li><em>Plans</em> (Ingest, Records → Fuzzy-tag, Documents → Ingest,
-Tag, Fuzzy-tag, Frontmatter): the command’s <code>--dry-run</code>
-output is shown first and <code>y</code> applies it. Index and Format
+<li><em>Plans</em> (Records → Fuzzy-tag, Documents → Ingest, Tag,
+Fuzzy-tag, Frontmatter): the command’s <code>--dry-run</code> output is
+shown first and <code>y</code> applies it. Ingest, Index and Format
 files run at once. Frontmatter lists what it proposes as a checklist
 with nothing selected, and plans only what you select.</li>
 <li><em>Summaries</em> (Documents → Review queue): write the summary in
@@ -217,21 +219,35 @@ skills that wrap the verbs (<code>setup-knowledge-base</code>,
 <code>~/.claude/skills</code>.</p>
 <h2 id="release-notes">Release Notes</h2>
 <ul>
-<li>version: 0.0.33</li>
+<li>version: 0.0.34</li>
 <li>status: active</li>
-<li>released: 2026-11-29</li>
+<li>released: 2026-12-07</li>
 </ul>
-<p>The interface is a place to author as well as review. <code>e</code>
-edits a proposed record, a plan or a note in <code>$VISUAL</code> or
-<code>$EDITOR</code> on a draft copy, checks it, shows a diff and writes
-it only on <code>y</code>; a change made to the file meanwhile is never
-overwritten. <code>u</code> and <code>l</code> choose the other record
-from a filterable list instead of a typed reference, and offer a partial
-supersession and removing a link. A project has Plans and Notes tabs
-that count the files on disk that are not yet ingested, and
-<code>i</code> ingests them. <code>release.bash</code> offers to publish
-the draft release with <code>gh</code> and carries on to tag the nested
-semantic module.</p>
+<p><code>kb ingest</code> takes a project name or <code>workspace</code>
+(<code>kb ingest harvey</code>, <code>kb ingest workspace</code>) and
+reads that part of the <code>agents/</code> tree, notes included. The
+interface marks what is not yet ingested, <code>i</code> ingests a
+project and <code>I</code> the workspace, Tab and the arrows step
+through a project’s tabs, and projects are listed alphabetically.
+Requires fountain 1.0.5.</p>
+<p>Upgrading: <code>kb ingest</code> reads only the workspace’s
+<code>agents/</code> directory, and a directory outside it is exit 2.
+Semantic search is removed (<code>kb search -semantic</code> and
+<code>-hybrid</code>, <code>kb embed</code>, <code>kb model</code>, the
+nested <code>semantic</code> module); it continues as the separate
+<code>semantic</code> experiment, and plain <code>kb search</code> is
+unchanged. See <a href="CHANGES.html">CHANGES.md</a>.</p>
+<p>v0.0.33 (2026-11-29): The interface is a place to author as well as
+review. <code>e</code> edits a proposed record, a plan or a note in
+<code>$VISUAL</code> or <code>$EDITOR</code> on a draft copy, checks it,
+shows a diff and writes it only on <code>y</code>; a change made to the
+file meanwhile is never overwritten. <code>u</code> and <code>l</code>
+choose the other record from a filterable list instead of a typed
+reference, and offer a partial supersession and removing a link. A
+project has Plans and Notes tabs that count the files on disk that are
+not yet ingested, and <code>i</code> ingests them.
+<code>release.bash</code> offers to publish the draft release with
+<code>gh</code> and carries on to tag the nested semantic module.</p>
 <p>v0.0.32 (2026-11-20): Designs and plans are records, a document is
 found as soon as it is ingested, and the documentation site is readable
 by a Markdown-web browser. <code>kb record new --kind design</code>
@@ -383,7 +399,7 @@ events; about 14 s for 3000 scenes).</p>
 <ul>
 <li>Go &gt;= 1.27.4</li>
 <li>gopkg.in/yaml.v3 &gt;= 3.0.1</li>
-<li>github.com/rsdoiel/fountain &gt;= 1.0.3</li>
+<li>github.com/rsdoiel/fountain &gt;= 1.0.5</li>
 <li>git &gt;= 2.0 (runtime, for kb document frontmatter’s provenance
 detection)</li>
 </ul>
