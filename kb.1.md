@@ -120,7 +120,8 @@ Keys: the arrow keys or j and k move; Enter opens; / filters the list in front o
 you as you type (Enter keeps the filter, Esc clears it); S searches, with the
 scope of the screen you are on (a project's tabs search that project, a Browse list
 its kind: concepts, documents or sources); o, c, r, p and N switch
-a project's tabs (observations, concepts, records, plans, notes). q goes back to the screen above (the project list to the
+a project's tabs (observations, concepts, records, plans, notes), and Tab or
+Right and Shift+Tab or Left step to the next or previous one. q goes back to the screen above (the project list to the
 Projects menu, a group menu to the top menu) and quits at the top menu. Esc
 cancels something in progress, such as a search being typed, and does nothing
 otherwise, so it never closes a screen. Ctrl-C quits from anywhere. A line at

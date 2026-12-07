@@ -5,6 +5,7 @@ import (
 	"github.com/charmbracelet/colorprofile"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -473,6 +474,9 @@ func (m *tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if msg.String() == "S" && m.canSearchFromHere() {
 			m.startSearchWith(m.contextSearchScope())
+			return m, nil
+		}
+		if m.cycleTab(msg.String()) {
 			return m, nil
 		}
 		switch m.state {
@@ -960,6 +964,30 @@ func (m *tuiModel) updateProjects(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.projectList, cmd = m.projectList.Update(msg)
 	return m, cmd
+}
+
+// projectTabOrder is a project's tabs, left to right as the strip draws them.
+var projectTabOrder = []viewState{viewObservations, viewConcepts, viewRecords, viewPlans, viewNotes}
+
+// cycleTab moves to the next (Tab, Right) or previous (Shift+Tab, Left) tab of a
+// project, wrapping at the ends, and says whether it took the key. Off a
+// project's tabs it takes nothing.
+func (m *tuiModel) cycleTab(key string) bool {
+	step := 0
+	switch key {
+	case "tab", "right":
+		step = 1
+	case "shift+tab", "left":
+		step = len(projectTabOrder) - 1
+	default:
+		return false
+	}
+	i := slices.Index(projectTabOrder, m.state)
+	if i < 0 {
+		return false
+	}
+	m.setState(projectTabOrder[(i+step)%len(projectTabOrder)])
+	return true
 }
 
 // goTo loads and shows one of a project's lists, or shows the error.
@@ -1453,7 +1481,7 @@ func (m *tuiModel) legend() string {
 /** fitLegend shortens a legend that is wider than the room it has, so the frame
  * does not cut the last key off: it tries two spaces between the keys, then drops
  * the movement hint, which every screen shares and a person already knows, then
- * the link key, then shortens words.
+ * the arrows of the tab keys, then the link key, then shortens words.
  *
  * Parameters:
  *   legend (string) — the keys, separated by three spaces
@@ -1468,8 +1496,11 @@ func (m *tuiModel) legend() string {
 func fitLegend(legend string, width int) string {
 	tight := strings.ReplaceAll(legend, "   ", "  ")
 	noMove := strings.TrimPrefix(tight, "↑/↓ j/k move  ")
+	// The arrows hint only repeats the tab keys beside it, so it goes before any
+	// key does.
+	noArrows := strings.Replace(noMove, "←→ ", "", 1)
 	// The link key is the newest and the least used, so it is the first to go.
-	bare := strings.Replace(noMove, "l link  ", "", 1)
+	bare := strings.Replace(noArrows, "l link  ", "", 1)
 	short := bare
 	for _, r := range [][2]string{{"e describe", "e desc"}, {"u supersede", "u super"}} {
 		short = strings.Replace(short, r[0], r[1], 1)
@@ -1480,7 +1511,7 @@ func fitLegend(legend string, width int) string {
 	for _, r := range [][2]string{{"d delete", "d del"}, {"r rename", "r ren"}, {"s status", "s stat"}} {
 		shorter = strings.Replace(shorter, r[0], r[1], 1)
 	}
-	for _, candidate := range []string{legend, tight, noMove, bare, short, shorter} {
+	for _, candidate := range []string{legend, tight, noMove, noArrows, bare, short, shorter} {
 		if lipgloss.Width(candidate) <= width {
 			return candidate
 		}
@@ -1539,16 +1570,16 @@ func (m *tuiModel) legendFull() string {
 	case viewText:
 		return m.textLegend()
 	case viewRecords:
-		return move + "   Enter read   s status   e edit   u supersede   l link   d delete   o c r p N tabs   S search   q back"
+		return move + "   Enter read   s status   e edit   u supersede   l link   d delete   ←→ o c r p N tabs   S search   q back"
 	case viewPlans:
-		return move + "   Enter read   s status   e edit   u supersede   l link   d delete   i ingest   o c r p N tabs   S search   q back"
+		return move + "   Enter read   s status   e edit   u supersede   l link   d delete   i ingest   ←→ o c r p N tabs   S search   q back"
 	case viewNotes:
-		return move + "   Enter read   e edit   i ingest   o c r p N tabs   S search   q back"
+		return move + "   Enter read   e edit   i ingest   ←→ o c r p N tabs   S search   q back"
 	case viewObservations, viewConcepts:
 		if m.state == viewObservations {
-			return move + "   Enter show   n new   e edit   u unlink   d delete   o c r p N tabs   S search   q back"
+			return move + "   Enter show   n new   e edit   u unlink   d delete   ←→ o c r p N tabs   S search   q back"
 		}
-		return move + "   n new   e rename   u unlink   d delete   o c r p N tabs   S search   q back"
+		return move + "   n new   e rename   u unlink   d delete   ←→ o c r p N tabs   S search   q back"
 	case viewSearch:
 		return move + "   Enter show   S search   q back"
 	}
@@ -1678,7 +1709,8 @@ func (m *tuiModel) projectTitle() string {
 }
 
 // tabStrip is the two lines above a project's list: the five tabs with their
-// counts, and under the active one a rule. o, c, r, p and N switch between them.
+// counts, and under the active one a rule. o, c, r, p and N switch between them, and Tab and
+// the arrows step through them.
 // With the room it uses wide separators; narrower, tight ones; narrower still, short
 // names, so the strip is never cut off.
 func (m *tuiModel) tabStrip() []string {
