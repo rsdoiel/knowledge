@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
@@ -77,6 +78,17 @@ func ingestNotice(what string, s ingestSummary, err error) string {
 	msg := fmt.Sprintf("ingested %s: %d added, %d updated", what, s.Added+s.Notes.Added, s.Updated+s.Notes.Updated)
 	if n := len(s.Missing); n > 0 {
 		msg += fmt.Sprintf(", %d with no file (kb ingest names them)", n)
+	}
+	// No plan was shown first, so the result says what the plan would have
+	// (DR-0068): statuses that came from a file, and concepts created.
+	var told bytes.Buffer
+	writeStatusChanges(&told, s.StatusChanges[:min(len(s.StatusChanges), 3)])
+	if more := len(s.StatusChanges) - 3; more > 0 {
+		fmt.Fprintf(&told, "status: %d more (kb ingest --dry-run lists them before a run)\n", more)
+	}
+	writeNewConcepts(&told, s.ConceptsCreated, false)
+	if t := strings.TrimRight(told.String(), "\n"); t != "" {
+		msg += "\n" + t
 	}
 	if err != nil {
 		if len(s.Errors) > 0 {

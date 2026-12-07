@@ -129,3 +129,17 @@ func TestProjectIngest_TheTopMenuIngestIsI(t *testing.T) {
 		t.Errorf("state %s, notice %q", viewStateNames[m.state], m.notice)
 	}
 }
+
+// Ingesting from a key shows no plan, so the result must say what DR-0068 asks:
+// a status that arrived from a file, and the concepts that were created.
+func TestProjectIngest_TheNoticeReportsStatusesAndNewConcepts(t *testing.T) {
+	p := newProjectFS(t)
+	testRecord{ID: "0002", Project: "alpha", Status: "accepted", Body: "\n[[Zebra]]\n"}.write(t, p.path("decisions"))
+	m := p.openProject(t)
+	m, _ = press(t, m, ch('i'))
+	for _, want := range []string{"alpha/DR-0002 arrived accepted", "created Zebra"} {
+		if !strings.Contains(m.View().Content, want) {
+			t.Errorf("lacks %q: %q", want, m.notice)
+		}
+	}
+}
