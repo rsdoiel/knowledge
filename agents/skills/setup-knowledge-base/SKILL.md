@@ -10,8 +10,8 @@ description: |
 compatibility: claude-code, harvey
 metadata:
   author: R. S. Doiel
-  version: 0.8.0
-  kb_version: 0.0.33
+  version: 0.9.0
+  kb_version: 0.0.34
 variables:
   DB_PATH:
     type: string

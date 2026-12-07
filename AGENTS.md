@@ -29,7 +29,7 @@ summaries. `agents/knowledge.jsonl` beside it is the authoritative copy that tra
    delete` and others. The verb table calls these `plan_apply`.
 5. **Do not open the interface.** `kb` with no verb, a bare group (`kb record`) and `kb -i` need a
    terminal and exit 2 without one. Give the whole command.
-6. **Ingest one corpus at a time.** `kb ingest NAME` (a project's records), or
+6. **Ingest one corpus at a time.** `kb ingest NAME` (a project's records and notes), or
    `kb ingest agents/decisions`. Ingest reads only the workspace's `agents/` tree. A file named
    `YYYY-MM-DD-...md` is a note, not a record, and notes need no frontmatter.
 
@@ -46,7 +46,7 @@ Each is `kb VERB`; the class is what it does to the database.
 | `source` (`add list show remove retract link check-retractions`) | read, additive, changing, removing | cited works; `check-retractions` calls the network |
 | `search` | read | `kb search TERM`, or scoped: `kb search harvey/records TERM`, `kb search /concepts TERM` |
 | `record` (`list pending show set-status supersede fmt new concepts delete fuzzy-tag`) | read, additive, changing, removing | decision records; refer to one as `SCOPE/DR-NNNN`, `harvey/DR-0004` |
-| `ingest` | plan_apply | index a directory of record files |
+| `ingest` | plan_apply | `kb ingest NAME`, `workspace` or a directory in `agents/` |
 | `index` | direct | regenerate a `decisions/index.md` |
 | `document` (`ingest draft review list review promote show tag fuzzy-tag frontmatter delete`) | guided, plan_apply | narrative documents; summaries need a person to promote |
 | `summary`, `format` | read | formatted overviews |

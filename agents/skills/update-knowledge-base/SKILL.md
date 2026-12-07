@@ -18,8 +18,8 @@ description: |
 compatibility: claude-code, harvey
 metadata:
   author: R. S. Doiel
-  version: 0.10.0
-  kb_version: 0.0.33
+  version: 0.11.0
+  kb_version: 0.0.34
 variables:
   DB_PATH:
     type: string
@@ -123,6 +123,9 @@ rejects the forms below, and some of them would fail without a word under a
   the counts and the default `observation list` until a person promotes it at a terminal (`kb observation review promote ID`,
   exit 2 without one). A model uses `observation-draft`, never `observation`, for what it decided to keep itself; it never
   promotes. `observation list --status drafted` and `observation review list` show what is waiting.
+- **v0.0.34 (needed only for `kb ingest NAME` and `workspace`; the minimum for everything else stays 0.0.19):** `kb ingest`
+  takes a project name or `workspace`, which also ingest `notes/` as documents; a directory argument reads records only, and a
+  directory outside `agents/` exits 2. Semantic search (`kb search -semantic`, `kb model`, `kb embed`) is gone.
 
 ---
 

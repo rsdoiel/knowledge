@@ -10,7 +10,7 @@ authors:
 
 
 repository_code: https://github.com/rsdoiel/knowledge
-version: 0.0.33
+version: 0.0.34
 license_url: https://www.gnu.org/licenses/agpl-3.0.txt
 
 programming_language:
@@ -33,15 +33,15 @@ keywords:
   - retrieval-augmented generation
   - narrative documents
 
-date_released: 2026-11-29
+date_released: 2026-12-07
 ---
 
 About this software
 ===================
 
-## knowledge 0.0.33
+## knowledge 0.0.34
 
-Prerelease. New in the interface: e edits a proposed record, a plan or a note in $VISUAL or $EDITOR on a draft copy, checks it, shows a diff and writes it only on y; a change made to the file meanwhile is never overwritten (your version is saved beside it as NAME.edited), and an accepted record is superseded, not edited. u and l choose the other record from a filterable list instead of a typed reference, and offer a partial supersession and removing a link. A project has Plans and Notes tabs (p and N) that read the database, count design, plan and note files on disk that are not yet ingested, and i ingests them. release.bash offers to publish the draft release with gh and carries on to tag the nested semantic module. Documents are still found by title, description and headings, not by section text.
+Prerelease. kb ingest takes a project name or workspace and reads that part of the agents tree, notes included; the interface marks what is not yet ingested, i ingests a project and I the workspace, and Tab and the arrows step through a project's tabs. Projects are listed alphabetically. Breaking: kb ingest reads only the workspace's agents directory (a directory outside it is exit 2), and semantic search is removed (kb search -semantic and -hybrid, kb embed, kb model, and the nested semantic module), continuing as the separate semantic experiment. Plain kb search is unchanged. Requires fountain 1.0.5. Documents are still found by title, description and headings, not by section text.
 
 ## Authors
 
@@ -69,7 +69,7 @@ A standalone SQLite3-backed knowledge base for tracking projects, observations, 
 
 - Go >= 1.27.4
 - gopkg.in/yaml.v3 >= 3.0.1
-- github.com/rsdoiel/fountain >= 1.0.4
+- github.com/rsdoiel/fountain >= 1.0.5
 - git >= 2.0 (runtime, for kb document frontmatter's provenance detection)
 
 

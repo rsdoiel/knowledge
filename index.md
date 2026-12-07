@@ -22,7 +22,7 @@ A standalone SQLite3-backed knowledge base for tracking projects, observations, 
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Every row is built; one that was not would be dimmed with the release that brings it, and choosing it would print the command that does the same. A project opens to its observations, concepts and records as tabs (`o`, `c`, `r`); Records → Browse and Pending list records in the scope `kb record list` would use, and `a` widens it. `q` goes back one screen (and quits at the top menu), `Esc` cancels only something in progress and never closes a screen, `Ctrl-C` quits from anywhere, and a line at the bottom of every screen lists the keys that apply. While you type, every key is text, `q` included.
+Every row is built; one that was not would be dimmed with the release that brings it, and choosing it would print the command that does the same. A project opens to its observations, concepts, records, plans and notes as tabs (`o`, `c`, `r`, `p`, `N`, or Tab and the arrows); Records → Browse and Pending list records in the scope `kb record list` would use, and `a` widens it. `q` goes back one screen (and quits at the top menu), `Esc` cancels only something in progress and never closes a screen, `Ctrl-C` quits from anywhere, and a line at the bottom of every screen lists the keys that apply. While you type, every key is text, `q` included.
 
 **Finding things.** `/` filters the list in front of you as you type (every word must appear; Enter keeps the filter, Esc clears it), on every list. `S` searches the knowledge base from any screen, with the scope of where you are: a project's tabs search that project, a Browse list its kind. The Search row of the top menu offers the scopes, and the prompt takes what the command takes: `harvey/records exit codes`.
 
@@ -41,9 +41,9 @@ A first word with no slash is part of the term, so `kb search harvey memory` is 
 - *Adding* (`n`, or the New rows): a form asks the fields one at a time and ends with `y`.
 - *Changing* (`s`, `e`, `r` on a project; `e` on an observation or concept; `u` on a record to supersede another and `l` to link it to another, each choosing the other record from a filterable list, with a partial supersession and removing a link offered): the old and new values are shown and `y` confirms.
 - *Editing* (`e` on a proposed record, a plan or a note): the file is copied to a draft and opened in `$VISUAL` or `$EDITOR`, the draft is checked and shown as a diff, and `y` writes it to the file and ingests it again. A change made to the file meanwhile is never overwritten: your version is saved beside it as `NAME.edited`. An accepted record is superseded, not edited.
-- *Plans and Notes* (a project's `p` and `N` tabs, beside Observations, Concepts and Records): a project's designs and plans, and its documents under `notes/`. A line at the top counts the files on disk that are not yet ingested or have changed since, and `i` ingests them; Enter reads one and `e` edits it.
+- *Plans and Notes* (a project's `p` and `N` tabs, beside Observations, Concepts and Records): a project's designs and plans, and its documents under `notes/`. What is on disk and not yet ingested is marked on the project list and the tabs; `i` ingests the project (`kb ingest NAME`) and `I` on the project list the workspace. Enter reads one and `e` edits it.
 - *Removing* (`d` on a project, observation, concept, record, or a source or document in a Browse list; `u` to cut a link, from a project's Concepts tab or from an observation): a screen shows what points at it and asks for its name or id to be typed exactly.
-- *Plans* (Ingest, Records → Fuzzy-tag, Documents → Ingest, Tag, Fuzzy-tag, Frontmatter): the command's `--dry-run` output is shown first and `y` applies it. Index and Format files run at once. Frontmatter lists what it proposes as a checklist with nothing selected, and plans only what you select.
+- *Plans* (Records → Fuzzy-tag, Documents → Ingest, Tag, Fuzzy-tag, Frontmatter): the command's `--dry-run` output is shown first and `y` applies it. Ingest, Index and Format files run at once. Frontmatter lists what it proposes as a checklist with nothing selected, and plans only what you select.
 - *Summaries* (Documents → Review queue): write the summary in `$VISUAL` or `$EDITOR`, or a built-in text area; it is shown beside its source and `y` saves it as written by a person and promotes it.
 - *Anything else*: `:` opens a command line; type any verb, and it meets the gate its class calls for.
 
@@ -80,11 +80,15 @@ kb document ingest notes/2026-09-29-worklog.md --project harvey
 
 ## Release Notes
 
-- version: 0.0.33
+- version: 0.0.34
 - status: active
-- released: 2026-11-29
+- released: 2026-12-07
 
-The interface is a place to author as well as review. `e` edits a proposed record, a plan or a note in `$VISUAL` or `$EDITOR` on a draft copy, checks it, shows a diff and writes it only on `y`; a change made to the file meanwhile is never overwritten. `u` and `l` choose the other record from a filterable list instead of a typed reference, and offer a partial supersession and removing a link. A project has Plans and Notes tabs that count the files on disk that are not yet ingested, and `i` ingests them. `release.bash` offers to publish the draft release with `gh` and carries on to tag the nested semantic module.
+`kb ingest` takes a project name or `workspace` (`kb ingest harvey`, `kb ingest workspace`) and reads that part of the `agents/` tree, notes included. The interface marks what is not yet ingested, `i` ingests a project and `I` the workspace, Tab and the arrows step through a project's tabs, and projects are listed alphabetically. Requires fountain 1.0.5.
+
+Upgrading: `kb ingest` reads only the workspace's `agents/` directory, and a directory outside it is exit 2. Semantic search is removed (`kb search -semantic` and `-hybrid`, `kb embed`, `kb model`, the nested `semantic` module); it continues as the separate `semantic` experiment, and plain `kb search` is unchanged. See [CHANGES.md](CHANGES.md).
+
+v0.0.33 (2026-11-29): The interface is a place to author as well as review. `e` edits a proposed record, a plan or a note in `$VISUAL` or `$EDITOR` on a draft copy, checks it, shows a diff and writes it only on `y`; a change made to the file meanwhile is never overwritten. `u` and `l` choose the other record from a filterable list instead of a typed reference, and offer a partial supersession and removing a link. A project has Plans and Notes tabs that count the files on disk that are not yet ingested, and `i` ingests them. `release.bash` offers to publish the draft release with `gh` and carries on to tag the nested semantic module.
 
 v0.0.32 (2026-11-20): Designs and plans are records, a document is found as soon as it is ingested, and the documentation site is readable by a Markdown-web browser. `kb record new --kind design` writes a design brief as `design/DS-NNNN-slug.md` and `--kind plan` a plan as `plans/PL-NNNN-slug.md`, each with its own prefix and numbers; they start `proposed` and only a person at a terminal accepts one, as for a decision (DR-0096). `kb ingest` reads them; `project/DS-0001` and `project/PL-0001` name them beside `project/DR-0096`. A document used to be searchable only after a summary was reviewed: ingest now indexes its title, front-matter `description` (a new `documents.description` column, carried by export, import and merge) and section headings, so `kb search` and, after `kb embed`, `kb search -semantic` find it at once (DR-0091, DR-0092; section text is still not searched). `kb record show` and the other record verbs now say when a record's file is on disk but not ingested. The manual pages start with YAML front matter and the documentation is also published as Markdown with a `/.well-known/toc.opml`, so BonBon browsers and cmarkbrowser can read it. Requires fountain 1.0.4. The embedding of the document entry has not been measured with the real model.
 
@@ -125,7 +129,7 @@ Checked in this release: `go vet` and the test suite pass on Linux (Raspberry Pi
 
 - Go >= 1.27.4
 - gopkg.in/yaml.v3 >= 3.0.1
-- github.com/rsdoiel/fountain >= 1.0.3
+- github.com/rsdoiel/fountain >= 1.0.5
 - git >= 2.0 (runtime, for kb document frontmatter's provenance detection)
 
 ### Software Suggestions

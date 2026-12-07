@@ -3,7 +3,25 @@
 Reconstructed for v0.0.1 through v0.0.3 from each tag's `codemeta.json`
 release notes; maintained going forward.
 
-## Unreleased
+## v0.0.34 — 2026-12-07
+
+### Added
+
+- **`kb ingest` takes a project name or `workspace`** (knowledge DR-0102). `kb ingest NAME` reads `agents/projects/NAME` and
+  `kb ingest workspace` the whole `agents/` tree, from anywhere in the workspace; a project name wins over a directory of the
+  same name. Both also ingest the markdown files under `notes/` as documents, counted on a `notes:` line (`notes` with `--json`).
+  A directory argument reads records only.
+- **The interface marks what is not ingested** (#5): `name (+3)` on the project list, `Records (12 +2)` on a project's tabs, and
+  a line above the list naming the key. `i` on any of a project's tabs runs `kb ingest NAME`, `I` on the project list runs
+  `kb ingest workspace`. The result reports statuses that came from files and concepts created.
+- **Tab and Right, Shift+Tab and Left, step through a project's tabs**, wrapping.
+
+### Changed
+
+- **Projects are listed alphabetically, ignoring case**, in `kb project list` and the interface.
+- **The top menu's Ingest ingests the workspace at once**, with no plan screen, as `I` does. `ingest` typed on the interface's
+  command line still shows a plan first.
+- Requires `github.com/rsdoiel/fountain` v1.0.5.
 
 ### Removed
 
@@ -13,6 +31,10 @@ release notes; maintained going forward.
 
 ### Upgrading
 
+- **`kb ingest` reads only the workspace's `agents/` tree.** A directory outside it is a usage error (exit 2), so records kept
+  elsewhere (for example `PROJECT/decisions`) must move under `agents/` before they can be ingested.
+- `kb ingest NAME` and `kb ingest workspace` add notes to the document review queue; the first run may add many. Preview with
+  `--dry-run`.
 - The removed options and verbs are now usage errors (exit 2).
 - `kb` no longer uses `agents/knowledge.vectors.db`, `agents/models/` or the models in your user data directory
   (`kb/models`). Delete them by hand if you do not want them. `kb init` no longer adds `.gitignore` lines for them, and its

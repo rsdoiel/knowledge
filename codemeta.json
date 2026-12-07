@@ -12,8 +12,8 @@
     }
   ],
   "dateCreated": "2026-07-27",
-  "dateModified": "2026-11-29",
-  "datePublished": "2026-11-29",
+  "dateModified": "2026-12-07",
+  "datePublished": "2026-12-07",
   "description": "A standalone SQLite3-backed knowledge base for tracking projects, observations, concepts, decision records, and narrative documents across independent experiments in the rsdoiel/Laboratory workspace. Extracted from the harvey terminal agent's knowledge.go, this module provides a typed CRUD API (Open, AddProject, AddObservationWithSource, AddConceptWithIdentifier, Search, and related methods) plus UUID-based row identity and a SQL/ATTACH-based cross-machine merge tool, so other experiments and language-model harnesses can read and write structured observations directly instead of raw sqlite3 CLI inserts. Ships cmd/kb, a single \"kb VERB ARGS\" binary (matching the git/go command model) covering the full API with both human-readable and --json output, a merge verb for reconciling two databases that drifted independently, and a read-only interactive TUI browser for exploring projects, observations, and concepts. It also indexes Decision Records -- episode-scoped Markdown files with YAML frontmatter, kept in a project's decisions/ directory -- as first-class rows, so the reasoning behind a decision is retrievable rather than living only in files the knowledge base never reads. Inline [[wikilink]] tagging and frontmatter tags/keywords resolve to concepts at ingest time (records and documents alike), an embedder-free RecallByConceptNames/MatchConceptNames pair gives small/CPU-only models a cheap concept-based retrieval path ahead of any vector RAG, and a documents/document_sections schema ingests narratives and articles (Markdown, Fountain, plain text) at graduated abstraction levels -- a document-level gist plus per-section summaries, each going through an explicit human review step before being trusted as searchable content.",
   "keywords": [
     "SQLite3",
@@ -40,7 +40,7 @@
   "softwareRequirements": [
     "Go >= 1.27.4",
     "gopkg.in/yaml.v3 >= 3.0.1",
-    "github.com/rsdoiel/fountain >= 1.0.4",
+    "github.com/rsdoiel/fountain >= 1.0.5",
     "git >= 2.0 (runtime, for kb document frontmatter's provenance detection)"
   ],
   "softwareSuggestions": [
@@ -48,10 +48,10 @@
     "Pandoc >= 3.9",
     "GNU Make >= 3"
   ],
-  "version": "0.0.33",
+  "version": "0.0.34",
   "developmentStatus": "active",
   "issueTracker": "https://github.com/rsdoiel/knowledge/issues",
-  "releaseNotes": "Prerelease. New in the interface: e edits a proposed record, a plan or a note in $VISUAL or $EDITOR on a draft copy, checks it, shows a diff and writes it only on y; a change made to the file meanwhile is never overwritten (your version is saved beside it as NAME.edited), and an accepted record is superseded, not edited. u and l choose the other record from a filterable list instead of a typed reference, and offer a partial supersession and removing a link. A project has Plans and Notes tabs (p and N) that read the database, count design, plan and note files on disk that are not yet ingested, and i ingests them. release.bash offers to publish the draft release with gh and carries on to tag the nested semantic module. Documents are still found by title, description and headings, not by section text.",
+  "releaseNotes": "Prerelease. kb ingest takes a project name or workspace and reads that part of the agents tree, notes included; the interface marks what is not yet ingested, i ingests a project and I the workspace, and Tab and the arrows step through a project's tabs. Projects are listed alphabetically. Breaking: kb ingest reads only the workspace's agents directory (a directory outside it is exit 2), and semantic search is removed (kb search -semantic and -hybrid, kb embed, kb model, and the nested semantic module), continuing as the separate semantic experiment. Plain kb search is unchanged. Requires fountain 1.0.5. Documents are still found by title, description and headings, not by section text.",
   "copyrightYear": 2026,
   "copyrightHolder": "R. S. Doiel"
 }

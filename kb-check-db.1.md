@@ -2,8 +2,8 @@
 title: kb-check-db
 section: 1
 header: user manual
-footer: version 0.0.33 3e5ef2b
-date: 2026-11-29
+footer: version 0.0.34 abf3eea
+date: 2026-12-07
 author: R. S. Doiel
 ---
 

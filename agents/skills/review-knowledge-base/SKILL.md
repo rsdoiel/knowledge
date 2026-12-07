@@ -13,8 +13,8 @@ description: |
 compatibility: claude-code, harvey
 metadata:
   author: R. S. Doiel
-  version: 0.9.0
-  kb_version: 0.0.33
+  version: 0.10.0
+  kb_version: 0.0.34
 variables:
   DB_PATH:
     type: string
@@ -102,6 +102,9 @@ rejects the forms below, and some of them would fail without a word under a
   are left out of `kb search`, `kb summary`, `kb stats` observation counts and the default `observation list`, so the report
   does not include them. `kb stats` shows `observation_drafts`, and `kb observation review list` lists what is waiting; mention
   a non-zero count as something for the person to review, and do not promote one (that needs a terminal).
+- **v0.0.34 (needed only for `kb ingest NAME` and `workspace`; the minimum for everything else stays 0.0.19):** `kb ingest`
+  takes a project name or `workspace`, which also ingest `notes/` as documents; a directory argument reads records only, and a
+  directory outside `agents/` exits 2. Semantic search (`kb search -semantic`, `kb model`, `kb embed`) is gone.
 
 ---
 

@@ -2,8 +2,8 @@
 title: kb
 section: 1
 header: user manual
-footer: version 0.0.33 3e5ef2b
-date: 2026-11-29
+footer: version 0.0.34 abf3eea
+date: 2026-12-07
 author: R. S. Doiel
 ---
 
@@ -103,8 +103,7 @@ records, plans and notes as tabs with their counts. Plans are the project's desi
 and plans (its records of those kinds, so everything a record can do works there);
 Notes are its documents that live under notes/. Both read the database, so a file
 on disk that is not in it, or has changed since, is counted at the top of the tab
-and i ingests it (for plans, as kb ingest does for the design and plans
-directories; for notes, as kb document ingest does for each file). Opening
+and i ingests the project, as kb ingest NAME does. Opening
 a tab writes nothing. Enter reads a plan or a note in the pager and e edits it, as on
 the Records tab; a note can always be edited, and the edit checks only that its
 frontmatter, if it has one, still parses. Records: Browse (newest first) and Pending
