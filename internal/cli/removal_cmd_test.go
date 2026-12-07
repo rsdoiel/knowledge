@@ -260,7 +260,7 @@ func TestRecordDelete_OnlyWhenTheFileIsGone(t *testing.T) {
 	}
 
 	// The file is gone: --dry-run previews, then the row goes.
-	if err := os.Remove(filepath.Join(root, "clasm", "decisions", "0001-fixture.md")); err != nil {
+	if err := os.Remove(filepath.Join(root, "agents", "clasm", "decisions", "0001-fixture.md")); err != nil {
 		t.Fatal(err)
 	}
 	out, err := runVerb(t, "record", kb, false, "delete", "0001", "--project", "clasm", "--dry-run")

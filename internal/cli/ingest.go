@@ -188,12 +188,9 @@ func cmdIngest(kb *knowledge.KnowledgeBase, dl *DebugLog, jsonOut bool, args []s
 	if err != nil {
 		return fmt.Errorf("resolving --root %s: %w", root, err)
 	}
-	absPath, err := filepath.Abs(path)
+	absPath, err := resolveIngestPath(absRoot, path)
 	if err != nil {
-		return fmt.Errorf("resolving %s: %w", path, err)
-	}
-	if fi, err := os.Stat(absPath); err != nil || !fi.IsDir() {
-		return noInputf("%s is not a directory", path)
+		return err
 	}
 
 	ing := &ingester{
@@ -240,6 +237,63 @@ func cmdIngest(kb *knowledge.KnowledgeBase, dl *DebugLog, jsonOut bool, args []s
 		}
 	}
 	return nil
+}
+
+/** resolveIngestPath turns ingest's argument into the directory to walk, which is
+ * always inside the workspace's agents tree. "workspace" is the whole tree and a
+ * project's name is agents/projects/NAME, wherever the command is run from; both
+ * win over a directory of the same name, which is written ./NAME. Anything else
+ * is a directory relative to the current one.
+ *
+ * Parameters:
+ *   root (string) — the workspace root, absolute
+ *   arg  (string) — "workspace", a project name, or a directory
+ *
+ * Returns:
+ *   string — the absolute directory to walk
+ *   error  — no_input when there is no such directory; usage when it is outside
+ *            root's agents directory
+ *
+ * Example:
+ *   dir, err := resolveIngestPath("/home/me/Lab", "harvey") // /home/me/Lab/agents/projects/harvey
+ */
+func resolveIngestPath(root, arg string) (string, error) {
+	agents := filepath.Join(root, "agents")
+	isDir := func(p string) bool {
+		fi, err := os.Stat(p)
+		return err == nil && fi.IsDir()
+	}
+	if arg == "workspace" {
+		if !isDir(agents) {
+			return "", noInputf("%s is not a directory", agents)
+		}
+		return agents, nil
+	}
+	if arg != "." && arg != ".." && !strings.ContainsAny(arg, `/\`) {
+		if dir := filepath.Join(agents, "projects", arg); isDir(dir) {
+			return dir, nil
+		}
+	}
+	abs, err := filepath.Abs(arg)
+	if err != nil {
+		return "", fmt.Errorf("resolving %s: %w", arg, err)
+	}
+	if !isDir(abs) {
+		return "", noInputf("%s is not a directory", arg)
+	}
+	// Compared with links resolved, so a link cannot lead out of the tree and a
+	// workspace reached through one still matches.
+	real := func(p string) string {
+		if r, err := filepath.EvalSymlinks(p); err == nil {
+			return r
+		}
+		return p
+	}
+	rel, err := filepath.Rel(real(agents), real(abs))
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", usageErrorf("ingest reads only %s; %s is outside it", agents, arg)
+	}
+	return abs, nil
 }
 
 // parseIngestFlags pulls PATH, --root and --dry-run out of args.

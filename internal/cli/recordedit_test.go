@@ -143,7 +143,7 @@ func TestApplyRecordEdit_ReplacesTheFileAndTheDatabase(t *testing.T) {
 	if err != nil || !strings.Contains(again.Body, "amended") {
 		t.Errorf("the database still has the old body: %+v, %v", again, err)
 	}
-	entries, _ := os.ReadDir(filepath.Join(root, "clasm", "decisions"))
+	entries, _ := os.ReadDir(filepath.Join(root, "agents", "clasm", "decisions"))
 	for _, e := range entries {
 		if strings.HasPrefix(e.Name(), ".") || strings.HasSuffix(e.Name(), ".tmp") {
 			t.Errorf("a temporary file was left behind: %s", e.Name())
@@ -156,7 +156,7 @@ func TestApplyRecordEdit_AChangeMadeMeanwhileIsNotOverwritten(t *testing.T) {
 	draft := []byte(strings.Replace(string(raw), "Fixture record 0001.", "Fixture record 0001, my edit.", 1))
 	// A model amends the real file while the editor is open.
 	meanwhile := []byte(strings.Replace(string(raw), "Fixture record 0001.", "Fixture record 0001, a model's edit.", 1))
-	path := filepath.Join(root, "clasm", "decisions", "0001-fixture.md")
+	path := filepath.Join(root, "agents", "clasm", "decisions", "0001-fixture.md")
 	if err := os.WriteFile(path, meanwhile, 0o644); err != nil {
 		t.Fatal(err)
 	}

@@ -153,7 +153,7 @@ func TestRecordFuzzyTag_IngestAfterWriteLinksTheConcept(t *testing.T) {
 	if _, err := runFuzzyTag(t, kb, false, "--project", "cold", "--concept", "toast", "--write"); err != nil {
 		t.Fatal(err)
 	}
-	runIngest(t, kb, filepath.Join(root, "cold", "decisions"))
+	runIngest(t, kb, filepath.Join(root, "agents", "cold", "decisions"))
 	recs, _ := kb.ListRecords(knowledge.RecordFilter{Project: "cold"})
 	linked, err := kb.RecordConcepts(recs[0].ID)
 	if err != nil {
@@ -223,7 +223,7 @@ func TestRecordFuzzyTag_NothingFoundIsSuccess(t *testing.T) {
 
 func TestRecordFuzzyTag_UnsupportedTagsFormFailsBeforeAnyWrite(t *testing.T) {
 	kb, root := fuzzyTagFixture(t, proposed("0013"), proposed("0012"))
-	path := filepath.Join(root, "cold", "decisions", "0012-fixture.md")
+	path := filepath.Join(root, "agents", "cold", "decisions", "0012-fixture.md")
 	raw, _ := os.ReadFile(path)
 	bad := strings.Replace(string(raw), "tags: []", "tags: [a,\n  b]", 1)
 	os.WriteFile(path, []byte(bad), 0o644)
@@ -279,7 +279,7 @@ func TestRecord_OtherSubverbsRefuseFuzzyTagFlags(t *testing.T) {
 // One failure of each other class the verb can produce (workspace DR-0003).
 
 func recordPath(root, id string) string {
-	return filepath.Join(root, "cold", "decisions", id+"-fixture.md")
+	return filepath.Join(root, "agents", "cold", "decisions", id+"-fixture.md")
 }
 
 func TestRecordFuzzyTag_MissingRecordFileIsNoInput(t *testing.T) {

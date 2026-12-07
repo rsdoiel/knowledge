@@ -13,7 +13,7 @@ kb-ingest — index a tree of decision records into the knowledge base
 
 # SYNOPSIS
 
-kb ingest PATH [--dry-run] [--root DIR]
+kb ingest NAME|workspace|DIR [--dry-run] [--root DIR]
 
 # DESCRIPTION
 
@@ -23,13 +23,23 @@ index. The generated index.md is not a record and is skipped. So is a file whose
 date (2026-09-29-worklog.md), which is a note: notes need no frontmatter and are
 not records.
 
-PATH is a directory, and is taken as written relative to the current
-directory, not to the workspace root. A project's records live under
-agents/projects/NAME/decisions and the workspace tier's under agents/decisions,
-so from the workspace root those are the paths to give; from inside a project's
-directory, decisions is enough. A file is refused ("is not a directory", exit
-66), as is a directory that does not exist. Exactly one PATH is taken (a missing
-or surplus one is a usage error, exit 2).
+Ingest reads only the agents directory of the current workspace. What to read is
+one argument:
+
+workspace
+:  the whole agents tree: the workspace's decisions and every project's records
+
+NAME
+:  a project's name, meaning agents/projects/NAME
+
+DIR
+:  a directory inside agents, relative to the current directory
+
+workspace and a project's name work from anywhere in the workspace, and win over
+a directory of the same name (write ./NAME for the directory). A directory
+outside agents is refused (exit 2). A file, or a name that is neither a project
+nor a directory, is "is not a directory" (exit 66). Exactly one argument is taken
+(a missing or surplus one is a usage error, exit 2).
 
 The walk descends into every subdirectory, so agents/projects/NAME ingests the
 project's decisions directory and anything else under it that holds record
@@ -129,27 +139,27 @@ links the concept the-long-fire/Anna. Only the part before the bar is the name.
   Defaults to the parent of the directory holding the database, so
   --db agents/knowledge.db gives a root of the workspace itself. Paths are
   stored relative because absolute ones do not survive merge between machines.
-  A file outside DIR is stored under its base name only.
+  What ingest reads is then DIR/agents.
 
 # EXAMPLES
 
-From the workspace root, index one project's records, then the workspace tier:
+Index one project's records, or everything, from anywhere in the workspace:
 
 ~~~shell
-kb ingest agents/projects/clasm/decisions
-kb ingest agents/decisions
+kb ingest clasm
+kb ingest workspace
 ~~~
 
 Preview without writing:
 
 ~~~shell
-kb ingest agents/projects/clasm/decisions --dry-run
+kb ingest clasm --dry-run
 ~~~
 
-Every project's records at once, or from inside a project's directory:
+Only the workspace tier's decisions, or from inside a project's agents directory:
 
 ~~~shell
-kb ingest agents/projects
+kb ingest agents/decisions
 cd agents/projects/clasm && kb ingest decisions
 ~~~
 
@@ -167,7 +177,7 @@ never 0.
   --dry-run reports the same and writes nothing
 
 2
-: no PATH, more than one PATH, or a bad flag
+: no argument, more than one, a directory outside agents, or a bad flag
 
 65
 : the first failure was wrong content: a record that does not parse, two files

@@ -17,7 +17,7 @@ func conceptNames(t *testing.T, s ingestSummary) string {
 
 func TestIngestConcepts_ADryRunSaysWhatItWouldCreateAndCreatesNothing(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := root + "/clasm/decisions"
+	dir := root + "/agents/clasm/decisions"
 	if _, err := kb.AddConcept("Existing", ""); err != nil {
 		t.Fatal(err)
 	}
@@ -33,7 +33,7 @@ func TestIngestConcepts_ADryRunSaysWhatItWouldCreateAndCreatesNothing(t *testing
 
 func TestIngestConcepts_ARealRunSaysWhatItCreatedAndTheyExist(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := root + "/clasm/decisions"
+	dir := root + "/agents/clasm/decisions"
 	testRecord{ID: "0001", Project: "clasm", Body: "\nSee [[Alpha]] and [[alpha]] again, and [[Beta]].\n"}.write(t, dir)
 	s := ingestJSON(t, kb, dir)
 	if got := conceptNames(t, s); got != "Alpha, Beta" {
@@ -52,7 +52,7 @@ func TestIngestConcepts_ARealRunSaysWhatItCreatedAndTheyExist(t *testing.T) {
 
 func TestIngestConcepts_AConceptTwoRecordsMentionIsListedOnce(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := root + "/clasm/decisions"
+	dir := root + "/agents/clasm/decisions"
 	testRecord{ID: "0001", Project: "clasm", Body: "\n[[Shared]]\n"}.write(t, dir)
 	testRecord{ID: "0002", Project: "clasm", Body: "\n[[shared]] and [[Own]]\n"}.write(t, dir)
 	s := ingestJSON(t, kb, dir, "--dry-run")
@@ -65,7 +65,7 @@ func TestIngestConcepts_AConceptTwoRecordsMentionIsListedOnce(t *testing.T) {
 // a concept to create.
 func TestIngestConcepts_ARecordReferenceIsNotAConcept(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := root + "/clasm/decisions"
+	dir := root + "/agents/clasm/decisions"
 	testRecord{ID: "0001", Project: "clasm", Body: "\nSee [[DR-0012]] and [[Real]].\n"}.write(t, dir)
 	s := ingestJSON(t, kb, dir, "--dry-run")
 	if got := conceptNames(t, s); got != "Real" {
@@ -75,7 +75,7 @@ func TestIngestConcepts_ARecordReferenceIsNotAConcept(t *testing.T) {
 
 func TestIngestConcepts_TheTextSaysSo(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := root + "/clasm/decisions"
+	dir := root + "/agents/clasm/decisions"
 	testRecord{ID: "0001", Project: "clasm", Body: "\n[[Alpha]] [[Beta]]\n"}.write(t, dir)
 	var sb strings.Builder
 	if err := cmdIngest(kb, nil, false, []string{dir, "--dry-run"}, &sb); err != nil {

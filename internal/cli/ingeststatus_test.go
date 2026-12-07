@@ -41,7 +41,7 @@ func changeFor(s ingestSummary, ref string) (statusChange, bool) {
 
 func TestIngestStatus_AnUnchangedReIngestReportsNothing(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := root + "/clasm/decisions"
+	dir := root + "/agents/clasm/decisions"
 	testRecord{ID: "0001", Project: "clasm", Status: "proposed"}.write(t, dir)
 	ingestJSON(t, kb, dir)
 	if s := ingestJSON(t, kb, dir); len(s.StatusChanges) != 0 {
@@ -51,7 +51,7 @@ func TestIngestStatus_AnUnchangedReIngestReportsNothing(t *testing.T) {
 
 func TestIngestStatus_AStatusEditedInAFileIsReported(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := root + "/clasm/decisions"
+	dir := root + "/agents/clasm/decisions"
 	testRecord{ID: "0001", Project: "clasm", Status: "proposed"}.write(t, dir)
 	ingestJSON(t, kb, dir)
 	testRecord{ID: "0001", Project: "clasm", Status: "accepted"}.write(t, dir)
@@ -73,7 +73,7 @@ func TestIngestStatus_AStatusEditedInAFileIsReported(t *testing.T) {
 
 func TestIngestStatus_ANewRecordThatIsAlreadyAcceptedIsReported(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := root + "/clasm/decisions"
+	dir := root + "/agents/clasm/decisions"
 	testRecord{ID: "0001", Project: "clasm", Status: "accepted"}.write(t, dir)
 	s := ingestJSON(t, kb, dir)
 	c, ok := changeFor(s, "clasm/DR-0001")
@@ -84,7 +84,7 @@ func TestIngestStatus_ANewRecordThatIsAlreadyAcceptedIsReported(t *testing.T) {
 
 func TestIngestStatus_ANewProposedRecordReportsNothing(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := root + "/clasm/decisions"
+	dir := root + "/agents/clasm/decisions"
 	testRecord{ID: "0001", Project: "clasm", Status: "proposed"}.write(t, dir)
 	testRecord{ID: "0002", Project: "clasm", Status: "rejected"}.write(t, dir)
 	if s := ingestJSON(t, kb, dir); len(s.StatusChanges) != 0 {
@@ -95,7 +95,7 @@ func TestIngestStatus_ANewProposedRecordReportsNothing(t *testing.T) {
 // Only a status change is reported: editing the body is an ordinary update.
 func TestIngestStatus_ABodyEditAloneReportsNothing(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := root + "/clasm/decisions"
+	dir := root + "/agents/clasm/decisions"
 	testRecord{ID: "0001", Project: "clasm", Status: "proposed"}.write(t, dir)
 	ingestJSON(t, kb, dir)
 	testRecord{ID: "0001", Project: "clasm", Status: "proposed", Body: "\n**Context.** Changed.\n"}.write(t, dir)
@@ -110,7 +110,7 @@ func TestIngestStatus_ABodyEditAloneReportsNothing(t *testing.T) {
 // data.
 func TestIngestStatus_AForbiddenMoveEditedInAFileIsReportedAndApplied(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := root + "/clasm/decisions"
+	dir := root + "/agents/clasm/decisions"
 	testRecord{ID: "0001", Project: "clasm", Status: "rejected"}.write(t, dir)
 	ingestJSON(t, kb, dir)
 	testRecord{ID: "0001", Project: "clasm", Status: "accepted"}.write(t, dir)
@@ -129,7 +129,7 @@ func TestIngestStatus_AForbiddenMoveEditedInAFileIsReportedAndApplied(t *testing
 // --dry-run reports the same lines and writes nothing.
 func TestIngestStatus_DryRunReportsAndWritesNothing(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := root + "/clasm/decisions"
+	dir := root + "/agents/clasm/decisions"
 	testRecord{ID: "0001", Project: "clasm", Status: "proposed"}.write(t, dir)
 	ingestJSON(t, kb, dir)
 	testRecord{ID: "0001", Project: "clasm", Status: "accepted"}.write(t, dir)
@@ -155,14 +155,14 @@ func TestIngestStatus_DryRunReportsAndWritesNothing(t *testing.T) {
 func TestIngestStatus_SetStatusThenIngestReportsNothing(t *testing.T) {
 	kb, root := fixtureWorkspace(t, "clasm", testRecord{ID: "0001", Kind: "decision", Trigger: "design", Status: "proposed"})
 	runRecord(t, kb, "set-status", "clasm/DR-0001", "rejected")
-	if s := ingestJSON(t, kb, root+"/clasm/decisions"); len(s.StatusChanges) != 0 {
+	if s := ingestJSON(t, kb, root+"/agents/clasm/decisions"); len(s.StatusChanges) != 0 {
 		t.Errorf("an ingest after set-status reported %v", s.StatusChanges)
 	}
 }
 
 func TestIngestStatus_TextLinesAndTheCap(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := root + "/clasm/decisions"
+	dir := root + "/agents/clasm/decisions"
 	for i := 1; i <= 25; i++ {
 		testRecord{ID: fmt.Sprintf("%04d", i), Project: "clasm", Status: "accepted"}.write(t, dir)
 	}
@@ -182,7 +182,7 @@ func TestIngestStatus_TextLinesAndTheCap(t *testing.T) {
 	}
 	// the JSON keeps every one
 	kb2, root2 := openWorkspaceKB(t)
-	dir2 := root2 + "/clasm/decisions"
+	dir2 := root2 + "/agents/clasm/decisions"
 	for i := 1; i <= 25; i++ {
 		testRecord{ID: fmt.Sprintf("%04d", i), Project: "clasm", Status: "accepted"}.write(t, dir2)
 	}
@@ -193,7 +193,7 @@ func TestIngestStatus_TextLinesAndTheCap(t *testing.T) {
 
 func TestIngestStatus_EditedLineWording(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := root + "/clasm/decisions"
+	dir := root + "/agents/clasm/decisions"
 	testRecord{ID: "0012", Project: "clasm", Status: "proposed"}.write(t, dir)
 	ingestJSON(t, kb, dir)
 	testRecord{ID: "0012", Project: "clasm", Status: "accepted"}.write(t, dir)

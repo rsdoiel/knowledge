@@ -295,7 +295,7 @@ func TestRemove_ARecordWhoseFileExistsIsRefused(t *testing.T) {
 
 func TestRemove_ARecordWhoseFileIsGoneNamesWhatPointsAtIt(t *testing.T) {
 	m, root := writeModel(t) // 0004 supersedes 0002 and 0003; 0002 and 0003 carry superseded_by 0004
-	if err := os.Remove(root + "/clasm/decisions/0002-fixture.md"); err != nil {
+	if err := os.Remove(root + "/agents/clasm/decisions/0002-fixture.md"); err != nil {
 		t.Fatal(err)
 	}
 	selectRef(t, m, "clasm/DR-0002")

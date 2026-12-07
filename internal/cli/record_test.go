@@ -34,12 +34,12 @@ func runRecordJSON(t *testing.T, kb *knowledge.KnowledgeBase, v any, args ...str
 	}
 }
 
-// fixtureWorkspace writes records into <root>/<project>/decisions and ingests
+// fixtureWorkspace writes records into <root>/agents/<project>/decisions and ingests
 // them, returning the open knowledge base and the workspace root.
 func fixtureWorkspace(t *testing.T, project string, records ...testRecord) (*knowledge.KnowledgeBase, string) {
 	t.Helper()
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, project, "decisions")
+	dir := filepath.Join(root, "agents", project, "decisions")
 	for _, r := range records {
 		r.Project = project
 		r.write(t, dir)
@@ -51,7 +51,7 @@ func fixtureWorkspace(t *testing.T, project string, records ...testRecord) (*kno
 // readFixture returns the contents of a record file in a fixture workspace.
 func readFixture(t *testing.T, root, project, id string) string {
 	t.Helper()
-	path := filepath.Join(root, project, "decisions", id+"-fixture.md")
+	path := filepath.Join(root, "agents", project, "decisions", id+"-fixture.md")
 	b, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("ReadFile %s: %v", path, err)
@@ -145,9 +145,9 @@ func TestCmdRecord_ListByInitiative(t *testing.T) {
 
 func TestCmdRecord_ListSeparatesTiers(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	testRecord{ID: "0001", Project: "clasm"}.write(t, filepath.Join(root, "clasm", "decisions"))
+	testRecord{ID: "0001", Project: "clasm"}.write(t, filepath.Join(root, "agents", "clasm", "decisions"))
 	testRecord{ID: "0001", Project: ""}.write(t, filepath.Join(root, "agents", "decisions"))
-	runIngest(t, kb, filepath.Join(root, "clasm", "decisions"))
+	runIngest(t, kb, filepath.Join(root, "agents", "clasm", "decisions"))
 	runIngest(t, kb, filepath.Join(root, "agents", "decisions"))
 
 	var project, workspace []recordListEntry
@@ -205,10 +205,10 @@ func TestCmdRecord_ShowIncludesBody(t *testing.T) {
 // say so rather than pick one.
 func TestCmdRecord_ShowAmbiguousRecordID(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	testRecord{ID: "0001", Project: "clasm"}.write(t, filepath.Join(root, "clasm", "decisions"))
-	testRecord{ID: "0001", Project: "cold"}.write(t, filepath.Join(root, "cold", "decisions"))
-	runIngest(t, kb, filepath.Join(root, "clasm", "decisions"))
-	runIngest(t, kb, filepath.Join(root, "cold", "decisions"))
+	testRecord{ID: "0001", Project: "clasm"}.write(t, filepath.Join(root, "agents", "clasm", "decisions"))
+	testRecord{ID: "0001", Project: "cold"}.write(t, filepath.Join(root, "agents", "cold", "decisions"))
+	runIngest(t, kb, filepath.Join(root, "agents", "clasm", "decisions"))
+	runIngest(t, kb, filepath.Join(root, "agents", "cold", "decisions"))
 
 	var out bytes.Buffer
 	err := cmdRecord(kb, nil, false, []string{"show", "0001"}, &out)
@@ -297,7 +297,7 @@ func TestCmdRecord_SetStatusRejectsUnknownRecord(t *testing.T) {
 
 func TestCmdRecord_SetStatusRegeneratesExistingIndex(t *testing.T) {
 	kb, root := fixtureWorkspace(t, "clasm", testRecord{ID: "0001", Status: "proposed"})
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	if err := cmdIndex(kb, nil, false, []string{dir}, &bytes.Buffer{}); err != nil {
 		t.Fatalf("seeding index: %v", err)
 	}
@@ -315,7 +315,7 @@ func TestCmdRecord_SetStatusRegeneratesExistingIndex(t *testing.T) {
 
 func TestCmdRecord_SetStatusDoesNotCreateIndexWhenAbsent(t *testing.T) {
 	kb, root := fixtureWorkspace(t, "clasm", testRecord{ID: "0001", Status: "proposed"})
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 
 	runRecord(t, kb, "set-status", "clasm/0001", "accepted")
 
@@ -374,7 +374,7 @@ func TestCmdRecord_SupersedeRegeneratesExistingIndex(t *testing.T) {
 		testRecord{ID: "0148", Status: "accepted"},
 		testRecord{ID: "0149", Status: "accepted"},
 	)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	if err := cmdIndex(kb, nil, false, []string{dir}, &bytes.Buffer{}); err != nil {
 		t.Fatalf("seeding index: %v", err)
 	}
@@ -395,7 +395,7 @@ func TestCmdRecord_SupersedeDoesNotCreateIndexWhenAbsent(t *testing.T) {
 		testRecord{ID: "0148", Status: "accepted"},
 		testRecord{ID: "0149", Status: "accepted"},
 	)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 
 	runRecord(t, kb, "supersede", "clasm/0149", "clasm/0148")
 
@@ -454,9 +454,9 @@ func TestCmdRecord_SupersedeUnknownRecordChangesNothingOnDisk(t *testing.T) {
 // writing into another repository.
 func TestCmdRecord_SupersedeAcrossTiersIsRejected(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	testRecord{ID: "0160", Project: "clasm"}.write(t, filepath.Join(root, "clasm", "decisions"))
+	testRecord{ID: "0160", Project: "clasm"}.write(t, filepath.Join(root, "agents", "clasm", "decisions"))
 	testRecord{ID: "0001", Project: ""}.write(t, filepath.Join(root, "agents", "decisions"))
-	runIngest(t, kb, filepath.Join(root, "clasm", "decisions"))
+	runIngest(t, kb, filepath.Join(root, "agents", "clasm", "decisions"))
 	runIngest(t, kb, filepath.Join(root, "agents", "decisions"))
 
 	var out bytes.Buffer
@@ -507,8 +507,8 @@ func TestCmdRecord_UnknownSubverb(t *testing.T) {
 // ─── live corpus ─────────────────────────────────────────────────────────────
 
 func TestCmdRecord_LiveClasmFilters(t *testing.T) {
-	dir := liveCorpus(t, "clasm", "decisions")
-	kb, _ := openWorkspaceKB(t)
+	kb, root := openWorkspaceKB(t)
+	dir := liveCorpus(t, root, "clasm", "decisions")
 	runIngest(t, kb, dir)
 
 	for _, tc := range []struct {
@@ -529,8 +529,8 @@ func TestCmdRecord_LiveClasmFilters(t *testing.T) {
 // clasm DR-0160 is accepted and partially superseded by DR-0159 — the real
 // case the --partial flag exists for.
 func TestCmdRecord_LiveShowPartialSupersession(t *testing.T) {
-	dir := liveCorpus(t, "clasm", "decisions")
-	kb, _ := openWorkspaceKB(t)
+	kb, root := openWorkspaceKB(t)
+	dir := liveCorpus(t, root, "clasm", "decisions")
 	runIngest(t, kb, dir)
 
 	out := runRecord(t, kb, "show", "0160", "--project", "clasm")
@@ -618,7 +618,7 @@ origin_host: "test"
 func TestCmdRecord_ResolvesByRootNotDatabaseLocation(t *testing.T) {
 	workspace := t.TempDir() // the workspace being indexed
 	elsewhere := t.TempDir() // where the database happens to live
-	dir := filepath.Join(workspace, "clasm", "decisions")
+	dir := filepath.Join(workspace, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm", Status: "proposed"}.write(t, dir)
 
 	kb, err := knowledge.Open(filepath.Join(elsewhere, "scratch.db"))
@@ -719,7 +719,7 @@ func TestCmdRecord_SetStatusCancelledWritesFileAndDatabaseWithoutAWarning(t *tes
 	if strings.Contains(out, "vocabulary") {
 		t.Errorf("output = %q, want no out-of-vocabulary warning", out)
 	}
-	rf, err := knowledge.ParseRecordFile(filepath.Join(root, "clasm", "decisions", "0001-fixture.md"))
+	rf, err := knowledge.ParseRecordFile(filepath.Join(root, "agents", "clasm", "decisions", "0001-fixture.md"))
 	if err != nil || len(rf.Warnings) != 0 {
 		t.Errorf("re-parsing the file: %v, warnings %v; want none", err, rf.Warnings)
 	}
@@ -740,7 +740,7 @@ func TestCmdRecord_ListFiltersByCancelledStatus(t *testing.T) {
 
 func TestCmdRecord_IndexShowsACancelledStatus(t *testing.T) {
 	kb, root := fixtureWorkspace(t, "clasm", testRecord{ID: "0001", Status: "cancelled"})
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	if err := cmdIndex(kb, nil, false, []string{dir}, &bytes.Buffer{}); err != nil {
 		t.Fatalf("cmdIndex: %v", err)
 	}

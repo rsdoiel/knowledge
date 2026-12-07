@@ -395,7 +395,7 @@ func TestWriteTime_PlainBuildDoesNothing(t *testing.T) {
 func TestWriteTime_RecordsAndIngest(t *testing.T) {
 	f := newEmbedFixture(t, 1)
 	f.run("embed")
-	dir := filepath.Join(f.db, "..", "decisions")
+	dir := filepath.Join(f.db, "..", "..", "agents", "decisions")
 	os.MkdirAll(dir, 0o755)
 	if code, _, e := f.run("record", "new", "--project", "p", "--title", "Use a sidecar", "--trigger", "design", "--dir", dir); code != 0 {
 		t.Skipf("record new: %s", e) // the write path is exercised by the other tests

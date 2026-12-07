@@ -56,8 +56,8 @@ origin_host: "test"
 // database must not silently overwrite the first.
 func TestCmdIngest_DifferentUUIDSameIdentityIsRefused(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	wl := filepath.Join(root, "wl", "agents", "decisions")
-	lab := filepath.Join(root, "lab", "agents", "decisions")
+	wl := filepath.Join(root, "agents", "wl", "decisions")
+	lab := filepath.Join(root, "agents", "lab", "decisions")
 	writeRaw(t, wl, "0001-a.md", workspaceRecord("0001", "WorkLab side", "11111111-1111-7111-8111-111111111111"))
 	writeRaw(t, lab, "0001-b.md", workspaceRecord("0001", "Laboratory side", "22222222-2222-7222-8222-222222222222"))
 
@@ -198,7 +198,7 @@ origin_host: "test"
 
 func TestCmdRecord_FmtNormalisesAndReports(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	writeRaw(t, dir, "0001-block.md", nonCanonical)
 	testRecord{ID: "0002", Project: "clasm"}.write(t, dir)
 
@@ -222,7 +222,7 @@ func TestCmdRecord_FmtNormalisesAndReports(t *testing.T) {
 
 func TestCmdRecord_FmtIsIdempotent(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	writeRaw(t, dir, "0001-block.md", nonCanonical)
 
 	var first recordFmtSummary
@@ -237,7 +237,7 @@ func TestCmdRecord_FmtIsIdempotent(t *testing.T) {
 
 func TestCmdRecord_FmtDryRunWritesNothing(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	path := writeRaw(t, dir, "0001-block.md", nonCanonical)
 
 	var summary recordFmtSummary
@@ -262,7 +262,7 @@ func TestCmdRecord_FmtRequiresAPath(t *testing.T) {
 
 func TestCmdRecord_FmtReportsUnparsableFile(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	writeRaw(t, dir, "0001-broken.md", "no frontmatter\n")
 
 	var summary recordFmtSummary

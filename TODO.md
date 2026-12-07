@@ -1,7 +1,7 @@
 
 # Action items
 
-- [ ] The command line `kb ingest` should accept a project name or "workspace" to do the ingest from rather than requiring a path to the project or workspace
+- [x] The command line `kb ingest` should accept a project name or "workspace" to do the ingest from rather than requiring a path to the project or workspace *Done 2026-12-07, unreleased: `kb ingest NAME|workspace|DIR` reads only the workspace's `agents/` tree; a directory outside it is exit 2 (breaking: needs an upgrade note).*
 
 - [x] For the individual Project view, tab/shift+tab or right/left arrow should be supported to cyclce through observations, concepts, records, plans and notes views *Done 2026-12-07, unreleased: the arrows show in the key line only when there is room (not at 80 columns).*
 

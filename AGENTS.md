@@ -29,8 +29,8 @@ summaries. `agents/knowledge.jsonl` beside it is the authoritative copy that tra
    delete` and others. The verb table calls these `plan_apply`.
 5. **Do not open the interface.** `kb` with no verb, a bare group (`kb record`) and `kb -i` need a
    terminal and exit 2 without one. Give the whole command.
-6. **Ingest one corpus at a time.** `kb ingest agents/projects/NAME/decisions`, or
-   `agents/decisions`. The path is relative to the current directory. A file named
+6. **Ingest one corpus at a time.** `kb ingest NAME` (a project's records), or
+   `kb ingest agents/decisions`. Ingest reads only the workspace's `agents/` tree. A file named
    `YYYY-MM-DD-...md` is a note, not a record, and notes need no frontmatter.
 
 ## Verbs

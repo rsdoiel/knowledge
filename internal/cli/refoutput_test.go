@@ -159,7 +159,7 @@ func TestRecordSupersede_ConfirmsWithQualifiedRefs(t *testing.T) {
 
 func TestRecordDelete_ConfirmsWithTheQualifiedRef(t *testing.T) {
 	kb, root := fixtureWorkspace(t, "clasm", testRecord{ID: "0001", Status: "accepted"})
-	if err := os.Remove(filepath.Join(root, "clasm", "decisions", "0001-fixture.md")); err != nil {
+	if err := os.Remove(filepath.Join(root, "agents", "clasm", "decisions", "0001-fixture.md")); err != nil {
 		t.Fatal(err)
 	}
 	t.Chdir(root)

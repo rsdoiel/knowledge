@@ -377,7 +377,12 @@ func TestVerbs_IndexAndIngestOSRefusals(t *testing.T) {
 	t.Cleanup(func() { os.Chmod(ro, 0o755) })
 	runVerbCase(t, verbCase{name: "index into a read-only directory", args: []string{"index", ro}, want: classNoPermission})
 
-	recs := t.TempDir()
+	// The case's database sits in its own temporary directory, so the workspace is
+	// that directory's parent, which every temporary directory of this test shares.
+	recs := filepath.Join(filepath.Dir(t.TempDir()), "agents", "locked")
+	if err := os.MkdirAll(recs, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	locked := filepath.Join(recs, "0001-ok.md")
 	if err := os.WriteFile(locked, []byte(goodRecord), 0o000); err != nil {
 		t.Fatal(err)

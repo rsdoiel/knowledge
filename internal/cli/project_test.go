@@ -371,7 +371,7 @@ func TestCmdProject_RenameThenReingestUpdatesInPlace(t *testing.T) {
 		t.Fatalf("project rename: %v", err)
 	}
 
-	s := runIngest(t, kb, filepath.Join(root, "hasrecords", "decisions"))
+	s := runIngest(t, kb, filepath.Join(root, "agents", "hasrecords", "decisions"))
 	if s.Added != 0 || s.Updated != 1 {
 		t.Errorf("re-ingest summary = %+v, want 0 added and 1 updated", s)
 	}
@@ -464,9 +464,9 @@ func TestCmdProject_RenameIndexRefreshNotesAreInSortedDirectoryOrder(t *testing.
 	for i := 0; i < 15; i++ {
 		kb, root := openWorkspaceKB(t)
 		dirs := []string{
-			filepath.Join(root, "multi", "decisions"),
-			filepath.Join(root, "zz-other", "decisions"),
-			filepath.Join(root, "aa-other", "decisions"),
+			filepath.Join(root, "agents", "multi", "decisions"),
+			filepath.Join(root, "agents", "zz-other", "decisions"),
+			filepath.Join(root, "agents", "aa-other", "decisions"),
 		}
 		for n, dir := range dirs {
 			testRecord{ID: "000" + string(rune('1'+n)), Project: "multi"}.write(t, dir)

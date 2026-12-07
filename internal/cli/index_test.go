@@ -99,7 +99,7 @@ func TestCmdIndex_TitleIsAlwaysField7(t *testing.T) {
 
 func TestCmdIndex_FlagAndPlaceholderColumns(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	// A wholly superseded record: status says so and the flag fires too.
 	testRecord{ID: "0148", Project: "clasm", Status: "superseded",
 		SupersededBy: []string{"0149"}, Date: "2026-07-29", Title: "Wholly superseded"}.write(t, dir)
@@ -135,7 +135,7 @@ func TestCmdIndex_FlagAndPlaceholderColumns(t *testing.T) {
 // Newest first, by date then id, both descending — never by id alone.
 func TestCmdIndex_SortsNewestFirst(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0160", Project: "clasm", Date: "2026-08-18"}.write(t, dir)
 	testRecord{ID: "0159", Project: "clasm", Date: "2026-08-19"}.write(t, dir)
 	testRecord{ID: "0158", Project: "clasm", Date: "2026-08-19"}.write(t, dir)
@@ -158,7 +158,7 @@ func TestCmdIndex_SortsNewestFirst(t *testing.T) {
 
 func TestCmdIndex_WritesIndexAndNothingElse(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 
 	var out bytes.Buffer
@@ -186,7 +186,7 @@ func TestCmdIndex_WritesIndexAndNothingElse(t *testing.T) {
 
 func TestCmdIndex_IsIdempotent(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 	testRecord{ID: "0002", Project: "clasm", SupersededBy: []string{"0001"}}.write(t, dir)
 
@@ -209,7 +209,7 @@ func TestCmdIndex_IsIdempotent(t *testing.T) {
 // same bytes without either asserting something false about itself.
 func TestCmdIndex_AttributionNamesNoTool(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 
 	var out bytes.Buffer
@@ -241,7 +241,7 @@ func TestCmdIndex_RequiresAPath(t *testing.T) {
 
 func TestCmdIndex_CheckPassesWhenUpToDate(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 
 	if err := cmdIndex(kb, nil, false, []string{dir}, &bytes.Buffer{}); err != nil {
@@ -256,7 +256,7 @@ func TestCmdIndex_CheckPassesWhenUpToDate(t *testing.T) {
 
 func TestCmdIndex_CheckFailsWhenStale(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 	if err := cmdIndex(kb, nil, false, []string{dir}, &bytes.Buffer{}); err != nil {
 		t.Fatalf("generating index: %v", err)
@@ -278,7 +278,7 @@ func TestCmdIndex_CheckFailsWhenStale(t *testing.T) {
 
 func TestCmdIndex_CheckFailsWhenMissing(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 
 	var out bytes.Buffer
@@ -293,7 +293,7 @@ func TestCmdIndex_CheckFailsWhenMissing(t *testing.T) {
 
 func TestCmdIndex_CheckNeverWrites(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 
 	var out bytes.Buffer
@@ -308,7 +308,7 @@ func TestCmdIndex_CheckNeverWrites(t *testing.T) {
 
 func TestCmdIndex_CheckConflictsWithStdout(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 
 	var out bytes.Buffer
@@ -327,8 +327,8 @@ func TestCmdIndex_CheckConflictsWithStdout(t *testing.T) {
 
 func TestCmdIndex_AllRewritesEveryIndexedCorpus(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	clasmDir := filepath.Join(root, "clasm", "decisions")
-	coldDir := filepath.Join(root, "cold", "decisions")
+	clasmDir := filepath.Join(root, "agents", "clasm", "decisions")
+	coldDir := filepath.Join(root, "agents", "cold", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, clasmDir)
 	testRecord{ID: "0001", Project: "cold"}.write(t, coldDir)
 	if err := cmdIndex(kb, nil, false, []string{clasmDir}, &bytes.Buffer{}); err != nil {
@@ -358,8 +358,8 @@ func TestCmdIndex_AllRewritesEveryIndexedCorpus(t *testing.T) {
 
 func TestCmdIndex_AllSkipsCorporaWithoutIndex(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	indexedDir := filepath.Join(root, "clasm", "decisions")
-	unindexedDir := filepath.Join(root, "cold", "decisions")
+	indexedDir := filepath.Join(root, "agents", "clasm", "decisions")
+	unindexedDir := filepath.Join(root, "agents", "cold", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, indexedDir)
 	testRecord{ID: "0001", Project: "cold"}.write(t, unindexedDir)
 	if err := cmdIndex(kb, nil, false, []string{indexedDir}, &bytes.Buffer{}); err != nil {
@@ -430,8 +430,8 @@ func TestCmdIndex_AllCheckSkipsUnrelatedIndexFile(t *testing.T) {
 
 func TestCmdIndex_AllCheckFailsWhenAnyCorpusIsStale(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	upToDateDir := filepath.Join(root, "clasm", "decisions")
-	staleDir := filepath.Join(root, "cold", "decisions")
+	upToDateDir := filepath.Join(root, "agents", "clasm", "decisions")
+	staleDir := filepath.Join(root, "agents", "cold", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, upToDateDir)
 	testRecord{ID: "0001", Project: "cold"}.write(t, staleDir)
 	if err := cmdIndex(kb, nil, false, []string{upToDateDir}, &bytes.Buffer{}); err != nil {
@@ -458,7 +458,7 @@ func TestCmdIndex_AllCheckFailsWhenAnyCorpusIsStale(t *testing.T) {
 
 func TestCmdIndex_AllCheckPassesWhenEveryIndexedCorpusIsCurrent(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 	if err := cmdIndex(kb, nil, false, []string{dir}, &bytes.Buffer{}); err != nil {
 		t.Fatalf("seeding index: %v", err)
@@ -585,7 +585,7 @@ func TestCmdIndex_AllHonoursAnExplicitlyHiddenRoot(t *testing.T) {
 
 func TestCmdIndex_MalformedRecordIsAnError(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 	writeRaw(t, dir, "0002-broken.md", "no frontmatter\n")
 
@@ -599,7 +599,7 @@ func TestCmdIndex_MalformedRecordIsAnError(t *testing.T) {
 
 func TestCmdSearch_ReportsRecordsAsRecords(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0160", Project: "clasm",
 		Title: "Associate the IAM instance profile",
 		Body:  "\n**Context.** A distinctive phrase: zzyzxmarker.\n"}.write(t, dir)
@@ -654,7 +654,7 @@ func TestCmdSearch_StillReportsOtherSourceTypes(t *testing.T) {
 // truncated, or the index would misreport a record's status or trigger.
 func TestCmdIndex_DoesNotTruncateLongestVocabularyValues(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm", Status: "superseded",
 		Kind: "refinement", Trigger: "release-review"}.write(t, dir)
 
@@ -674,7 +674,7 @@ func TestCmdIndex_DoesNotTruncateLongestVocabularyValues(t *testing.T) {
 // every run after the first, and must never be read back in as a record.
 func TestCmdIndex_IgnoresNonRecordFiles(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 	writeRaw(t, dir, "README.md", "# Prose, not a record\n")
 	writeRaw(t, dir, "notes.md", "Also not a record\n")
@@ -720,7 +720,7 @@ func TestCmdIndex_QualifiedRelatesToDoesNotDisturbTheIndex(t *testing.T) {
 
 func TestCmdIndex_AbsentSupersededByIsEmptyNotFlagged(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	// Written without a superseded_by line at all.
 	writeRaw(t, dir, "0001-no-superseded-by.md", `---
 id: "0001"

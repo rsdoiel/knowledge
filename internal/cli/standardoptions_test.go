@@ -130,7 +130,7 @@ func TestMainRun_GlobalOptionsInBothDashForms(t *testing.T) {
 // A verb's own flags are not consumed by the global FlagSet.
 func TestMainRun_VerbFlagsReachTheVerb(t *testing.T) {
 	dir := t.TempDir()
-	decisions := filepath.Join(dir, "clasm", "decisions")
+	decisions := filepath.Join(dir, "agents", "clasm", "decisions")
 	if err := os.MkdirAll(decisions, 0o755); err != nil {
 		t.Fatalf("MkdirAll: %v", err)
 	}
@@ -138,7 +138,7 @@ func TestMainRun_VerbFlagsReachTheVerb(t *testing.T) {
 	t.Chdir(dir)
 
 	var out, errOut bytes.Buffer
-	if code := mainRun([]string{"--db", "kb.db", "ingest", "clasm/decisions", "--dry-run"}, &out, &errOut); code != 0 {
+	if code := mainRun([]string{"--db", "agents/kb.db", "ingest", "agents/clasm/decisions", "--dry-run"}, &out, &errOut); code != 0 {
 		t.Fatalf("exit %d: %s", code, errOut.String())
 	}
 	if !strings.Contains(out.String(), "dry run") {

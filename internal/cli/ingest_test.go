@@ -151,7 +151,7 @@ func runIngestExpectingFailure(t *testing.T, kb *knowledge.KnowledgeBase, args .
 
 func TestCmdIngest_AddsRecords(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm", Trigger: "design"}.write(t, dir)
 	testRecord{ID: "0002", Project: "clasm", Trigger: "live-test"}.write(t, dir)
 	testRecord{ID: "0003", Project: "clasm"}.write(t, dir)
@@ -176,7 +176,7 @@ func TestCmdIngest_AddsRecords(t *testing.T) {
 
 func TestCmdIngest_StoresPathsRelativeToRoot(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 
 	runIngest(t, kb, dir)
@@ -186,7 +186,7 @@ func TestCmdIngest_StoresPathsRelativeToRoot(t *testing.T) {
 	if len(recs) != 1 {
 		t.Fatalf("got %d records, want 1", len(recs))
 	}
-	want := filepath.Join("clasm", "decisions", "0001-fixture.md")
+	want := filepath.Join("agents", "clasm", "decisions", "0001-fixture.md")
 	if recs[0].Path != want {
 		t.Errorf("Path = %q, want %q — absolute paths do not survive merge between machines", recs[0].Path, want)
 	}
@@ -194,7 +194,7 @@ func TestCmdIngest_StoresPathsRelativeToRoot(t *testing.T) {
 
 func TestCmdIngest_SecondRunSkipsUnchanged(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	for _, id := range []string{"0001", "0002", "0003"} {
 		testRecord{ID: id, Project: "clasm"}.write(t, dir)
 	}
@@ -210,7 +210,7 @@ func TestCmdIngest_SecondRunSkipsUnchanged(t *testing.T) {
 
 func TestCmdIngest_ChangedFileIsUpdated(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	for _, id := range []string{"0001", "0002", "0003"} {
 		testRecord{ID: id, Project: "clasm"}.write(t, dir)
 	}
@@ -228,7 +228,7 @@ func TestCmdIngest_ChangedFileIsUpdated(t *testing.T) {
 // resolution cannot happen during the walk.
 func TestCmdIngest_ForwardReferenceResolves(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	// 0002 supersedes 0003, which the walk reaches afterwards.
 	testRecord{ID: "0002", Project: "clasm", Supersedes: []string{"0003"}}.write(t, dir)
 	testRecord{ID: "0003", Project: "clasm", SupersededBy: []string{"0002"}}.write(t, dir)
@@ -260,7 +260,7 @@ func TestCmdIngest_ForwardReferenceResolves(t *testing.T) {
 // inserted in its own right; otherwise the pair would be stored twice.
 func TestCmdIngest_SupersededByIsNotStoredDirectly(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0002", Project: "clasm", Supersedes: []string{"0003"}}.write(t, dir)
 	testRecord{ID: "0003", Project: "clasm", SupersededBy: []string{"0002"}}.write(t, dir)
 
@@ -277,7 +277,7 @@ func TestCmdIngest_SupersededByIsNotStoredDirectly(t *testing.T) {
 // Plan finding 1: a partial supersession leaves the older record accepted.
 func TestCmdIngest_DoesNotDeriveStatusFromSupersession(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0159", Project: "clasm", Supersedes: []string{"0160"}}.write(t, dir)
 	testRecord{ID: "0160", Project: "clasm", Status: "accepted", SupersededBy: []string{"0159"}}.write(t, dir)
 
@@ -295,7 +295,7 @@ func TestCmdIngest_DoesNotDeriveStatusFromSupersession(t *testing.T) {
 // scope and project.
 func TestCmdIngest_CrossTierRelatesToResolves(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	clasmDir := filepath.Join(root, "clasm", "decisions")
+	clasmDir := filepath.Join(root, "agents", "clasm", "decisions")
 	wsDir := filepath.Join(root, "agents", "decisions")
 	testRecord{ID: "0160", Project: "clasm"}.write(t, clasmDir)
 	testRecord{ID: "0001", Project: "", RelatesTo: []string{"clasm:0160"}}.write(t, wsDir)
@@ -324,7 +324,7 @@ func TestCmdIngest_CrossTierRelatesToResolves(t *testing.T) {
 // what a file declared but never deleted what it no longer declared.
 func TestCmdIngest_RemovedRelatesToIsPruned(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0002", Project: "clasm", RelatesTo: []string{"0003"}}.write(t, dir)
 	testRecord{ID: "0003", Project: "clasm"}.write(t, dir)
 	runIngest(t, kb, dir)
@@ -349,7 +349,7 @@ func TestCmdIngest_RemovedRelatesToIsPruned(t *testing.T) {
 func TestCmdIngest_WorkspaceQualifiedRelatesToResolves(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
 	wsDir := filepath.Join(root, "agents", "decisions")
-	clasmDir := filepath.Join(root, "clasm", "decisions")
+	clasmDir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: ""}.write(t, wsDir)
 	testRecord{ID: "0160", Project: "clasm", RelatesTo: []string{"workspace:0001"}}.write(t, clasmDir)
 
@@ -362,7 +362,7 @@ func TestCmdIngest_WorkspaceQualifiedRelatesToResolves(t *testing.T) {
 // A stray DR- prefix in a reference should not fail a run.
 func TestCmdIngest_StripsDRPrefixFromReferences(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 	testRecord{ID: "0002", Project: "clasm", RelatesTo: []string{"DR-0001"}}.write(t, dir)
 
@@ -376,7 +376,7 @@ func TestCmdIngest_StripsDRPrefixFromReferences(t *testing.T) {
 func TestCmdIngest_UnresolvedReferenceIsReportedNotFatal(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
 	wsDir := filepath.Join(root, "agents", "decisions")
-	clasmDir := filepath.Join(root, "clasm", "decisions")
+	clasmDir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0160", Project: "clasm"}.write(t, clasmDir)
 	testRecord{ID: "0001", Project: "", RelatesTo: []string{"clasm:0160"}}.write(t, wsDir)
 
@@ -407,7 +407,7 @@ func TestCmdIngest_UnresolvedReferenceIsReportedNotFatal(t *testing.T) {
 // writing both sides would mean writing into another repository.
 func TestCmdIngest_QualifiedSupersedesIsMalformed(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	clasmDir := filepath.Join(root, "clasm", "decisions")
+	clasmDir := filepath.Join(root, "agents", "clasm", "decisions")
 	wsDir := filepath.Join(root, "agents", "decisions")
 	testRecord{ID: "0160", Project: "clasm"}.write(t, clasmDir)
 	testRecord{ID: "0001", Project: "", Supersedes: []string{"clasm:0160"}}.write(t, wsDir)
@@ -425,7 +425,7 @@ func TestCmdIngest_QualifiedSupersedesIsMalformed(t *testing.T) {
 
 func TestCmdIngest_DryRunWritesNothing(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 	testRecord{ID: "0002", Project: "clasm", Supersedes: []string{"0001"}}.write(t, dir)
 
@@ -450,7 +450,7 @@ func TestCmdIngest_DryRunWritesNothing(t *testing.T) {
 // Ingest never writes to record files; only kb record does.
 func TestCmdIngest_NeverWritesToRecordFiles(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	paths := []string{
 		testRecord{ID: "0001", Project: "clasm"}.write(t, dir),
 		testRecord{ID: "0002", Project: "clasm", Supersedes: []string{"0001"}}.write(t, dir),
@@ -479,7 +479,7 @@ func TestCmdIngest_NeverWritesToRecordFiles(t *testing.T) {
 
 func TestCmdIngest_ParseFailureIsReportedAndItsGoodNeighboursIngested(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 	if err := os.WriteFile(filepath.Join(dir, "0002-broken.md"), []byte("no frontmatter here\n"), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
@@ -501,7 +501,7 @@ func TestCmdIngest_ParseFailureIsReportedAndItsGoodNeighboursIngested(t *testing
 // reported, never deleted.
 func TestCmdIngest_VanishedFileIsReportedNotDeleted(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 	path := testRecord{ID: "0002", Project: "clasm"}.write(t, dir)
 	runIngest(t, kb, dir)
@@ -526,7 +526,7 @@ func TestCmdIngest_VanishedFileIsReportedNotDeleted(t *testing.T) {
 // matches), and the skip branch never wrote the new path.
 func TestCmdIngest_MovedFileUpdatesPath(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	oldDir := filepath.Join(root, "clasm", "decisions")
+	oldDir := filepath.Join(root, "agents", "clasm", "decisions")
 	newDir := filepath.Join(root, "agents", "projects", "clasm", "decisions")
 	oldPath := testRecord{ID: "0001", Project: "clasm"}.write(t, oldDir)
 	runIngest(t, kb, oldDir)
@@ -561,7 +561,7 @@ func TestCmdIngest_MovedFileUpdatesPath(t *testing.T) {
 // as the only explanation.
 func TestCmdIngest_MissingFileMessageDoesNotFlatlyRecommendRemoval(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	path := testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 	runIngest(t, kb, dir)
 
@@ -585,7 +585,7 @@ func TestCmdIngest_MissingFileMessageDoesNotFlatlyRecommendRemoval(t *testing.T)
 // Design decision 3: the initiative field is materialised as a concept link.
 func TestCmdIngest_InitiativeBecomesAConcept(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm", Initiative: "eprints-to-rdm"}.write(t, dir)
 
 	runIngest(t, kb, dir)
@@ -632,7 +632,7 @@ func recordDBID(t *testing.T, kb *knowledge.KnowledgeBase, projectName, recordID
 
 func TestCmdIngest_WikilinkInBodyBecomesConcept(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm", Body: "\nSee [[Foo]] for background.\n"}.write(t, dir)
 
 	runIngest(t, kb, dir)
@@ -648,7 +648,7 @@ func TestCmdIngest_WikilinkInBodyBecomesConcept(t *testing.T) {
 
 func TestCmdIngest_TagsFrontmatterBecomesConcepts(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm", Tags: []string{"bar", "baz"}}.write(t, dir)
 
 	runIngest(t, kb, dir)
@@ -668,7 +668,7 @@ func TestCmdIngest_TagsFrontmatterBecomesConcepts(t *testing.T) {
 
 func TestCmdIngest_WikilinkAndTagsAreCaseInsensitive(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm", Body: "\n[[Computer]] hardware is discussed here. I use a [[computer]] daily.\n"}.write(t, dir)
 
 	runIngest(t, kb, dir)
@@ -684,7 +684,7 @@ func TestCmdIngest_WikilinkAndTagsAreCaseInsensitive(t *testing.T) {
 
 func TestCmdIngest_ReingestUnchangedFileDoesNotDuplicateLinks(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm", Body: "\nSee [[Foo]].\n"}.write(t, dir)
 
 	runIngest(t, kb, dir)
@@ -703,7 +703,7 @@ func TestCmdIngest_ReingestUnchangedFileDoesNotDuplicateLinks(t *testing.T) {
 // same defect as the relation-prune gap above, in record_concepts.
 func TestCmdIngest_RemovedWikilinkConceptIsPruned(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm", Body: "\nSee [[Foo]].\n"}.write(t, dir)
 	runIngest(t, kb, dir)
 
@@ -729,7 +729,7 @@ func TestCmdIngest_RemovedWikilinkConceptIsPruned(t *testing.T) {
 // silently resolved into a concept named "0007".
 func TestCmdIngest_WikilinkRecordIDWarnsInsteadOfMintingConcept(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0007", Project: "clasm"}.write(t, dir)
 	testRecord{ID: "0001", Project: "clasm", Body: "\nSee [[0007]] and [[DR-0007]].\n"}.write(t, dir)
 
@@ -753,7 +753,7 @@ func TestCmdIngest_WikilinkRecordIDWarnsInsteadOfMintingConcept(t *testing.T) {
 
 func TestCmdIngest_DryRunCreatesNoConceptsOrLinks(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm", Body: "\nSee [[Foo]].\n"}.write(t, dir)
 
 	runIngest(t, kb, dir, "--dry-run")
@@ -771,7 +771,7 @@ func TestCmdIngest_DryRunCreatesNoConceptsOrLinks(t *testing.T) {
 
 func TestCmdIngest_WikilinkWhitespaceIsTrimmed(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm", Body: "\nSee [[ Foo ]].\n"}.write(t, dir)
 
 	runIngest(t, kb, dir)
@@ -787,7 +787,7 @@ func TestCmdIngest_WikilinkWhitespaceIsTrimmed(t *testing.T) {
 
 func TestCmdIngest_RecordsAreSearchable(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{
 		ID: "0001", Project: "clasm",
 		Title: "Associate the IAM instance profile",
@@ -815,17 +815,18 @@ func TestCmdIngest_RequiresAPath(t *testing.T) {
 
 func TestCmdIngest_RootOverride(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	other := filepath.Join(root, "other")
+	dir := filepath.Join(other, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 
-	runIngest(t, kb, dir, "--root", filepath.Join(root, "clasm"))
+	runIngest(t, kb, dir, "--root", other)
 
 	p, _ := kb.ProjectByName("clasm")
 	recs, _ := kb.RecordsByProject(p.ID)
 	if len(recs) != 1 {
 		t.Fatalf("got %d records, want 1", len(recs))
 	}
-	want := filepath.Join("decisions", "0001-fixture.md")
+	want := filepath.Join("agents", "clasm", "decisions", "0001-fixture.md")
 	if recs[0].Path != want {
 		t.Errorf("Path = %q, want %q with --root", recs[0].Path, want)
 	}
@@ -833,7 +834,7 @@ func TestCmdIngest_RootOverride(t *testing.T) {
 
 func TestCmdIngest_HumanReadableOutput(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 
 	var out bytes.Buffer
@@ -849,15 +850,20 @@ func TestCmdIngest_HumanReadableOutput(t *testing.T) {
 
 // liveCorpus returns the path to a real decisions directory, skipping when
 // ~/WorkLab is not on this machine.
-func liveCorpus(t *testing.T, parts ...string) string {
+func liveCorpus(t *testing.T, root string, parts ...string) string {
 	t.Helper()
 	home, err := os.UserHomeDir()
 	if err != nil {
 		t.Skipf("no home directory: %v", err)
 	}
-	dir := filepath.Join(append([]string{home, "WorkLab"}, parts...)...)
-	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
-		t.Skipf("no corpus at %s", dir)
+	src := filepath.Join(append([]string{home, "WorkLab"}, parts...)...)
+	if fi, err := os.Stat(src); err != nil || !fi.IsDir() {
+		t.Skipf("no corpus at %s", src)
+	}
+	// ingest reads only the workspace's agents tree, so the corpus is copied in.
+	dir := filepath.Join(append([]string{root, "agents", "live"}, parts...)...)
+	if err := os.CopyFS(dir, os.DirFS(src)); err != nil {
+		t.Fatalf("copying %s: %v", src, err)
 	}
 	return dir
 }
@@ -869,8 +875,8 @@ func liveCorpus(t *testing.T, parts ...string) string {
 // the counts this test used to hardcode without anything being wrong. Assert
 // the properties instead, counting the corpus rather than remembering it.
 func TestCmdIngest_ClasmCorpus(t *testing.T) {
-	dir := liveCorpus(t, "clasm", "decisions")
-	kb, _ := openWorkspaceKB(t)
+	kb, root := openWorkspaceKB(t)
+	dir := liveCorpus(t, root, "clasm", "decisions")
 
 	onDisk, err := collectRecordFiles(dir)
 	if err != nil {
@@ -907,9 +913,9 @@ func TestCmdIngest_ClasmCorpus(t *testing.T) {
 // The first real cross-tier reference: agents/decisions DR-0001 cites
 // clasm:0160.
 func TestCmdIngest_LiveCrossTierReference(t *testing.T) {
-	clasmDir := liveCorpus(t, "clasm", "decisions")
-	wsDir := liveCorpus(t, "agents", "decisions")
-	kb, _ := openWorkspaceKB(t)
+	kb, root := openWorkspaceKB(t)
+	clasmDir := liveCorpus(t, root, "clasm", "decisions")
+	wsDir := liveCorpus(t, root, "agents", "decisions")
 
 	runIngest(t, kb, clasmDir)
 	s := runIngest(t, kb, wsDir)
@@ -948,9 +954,9 @@ func TestCmdIngest_LiveCrossTierReference(t *testing.T) {
 // Ingesting the workspace tier before clasm leaves the cross-tier reference
 // unwritten, reports it, and succeeds; a later run resolves it.
 func TestCmdIngest_LiveCrossTierOrderIndependence(t *testing.T) {
-	clasmDir := liveCorpus(t, "clasm", "decisions")
-	wsDir := liveCorpus(t, "agents", "decisions")
-	kb, _ := openWorkspaceKB(t)
+	kb, root := openWorkspaceKB(t)
+	clasmDir := liveCorpus(t, root, "clasm", "decisions")
+	wsDir := liveCorpus(t, root, "agents", "decisions")
 
 	first := runIngest(t, kb, wsDir)
 	if first.Failed != 0 {
@@ -976,7 +982,7 @@ func TestCmdIngest_LiveCrossTierOrderIndependence(t *testing.T) {
 
 func TestCmdIngest_WikilinkInsideCodeDoesNotMintOrLinkAConcept(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	body := "\nThe syntax is `[[InlineExample]]` in prose.\n\n```\n[[FencedExample]]\n```\n\nA real tag: [[RealOne]].\n"
 	testRecord{ID: "0001", Project: "clasm", Body: body}.write(t, dir)
 
@@ -999,7 +1005,7 @@ func TestCmdIngest_WikilinkInsideCodeDoesNotMintOrLinkAConcept(t *testing.T) {
 
 func TestCmdIngest_WikilinkBothInAndOutOfCodeStillLinks(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm", Body: "\nUse `[[Both]]` like [[Both]] here.\n"}.write(t, dir)
 	runIngest(t, kb, dir)
 	concepts, _ := kb.RecordConcepts(recordDBID(t, kb, "clasm", "0001"))
@@ -1013,7 +1019,7 @@ func TestCmdIngest_WikilinkBothInAndOutOfCodeStillLinks(t *testing.T) {
 // than minting a concept or failing the record (DR-0046).
 func TestCmdIngest_HardWrappedWikilinkIsTheOrdinaryConcept(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm", Body: "\nSee [[deterministic\noutput]] and [[deterministic output]] again.\n"}.write(t, dir)
 
 	runIngest(t, kb, dir)
@@ -1029,7 +1035,7 @@ func TestCmdIngest_HardWrappedWikilinkIsTheOrdinaryConcept(t *testing.T) {
 
 func TestCmdIngest_ControlCharacterWikilinkIsSkipped(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm", Body: "\nBad [[esc\x1bseq]] and good [[Keeper]].\n"}.write(t, dir)
 
 	runIngest(t, kb, dir)
@@ -1047,7 +1053,7 @@ func TestCmdIngest_ControlCharacterWikilinkIsSkipped(t *testing.T) {
 // does not claim there is none: kb record delete is that verb.
 func TestCmdIngest_MissingRowNamesRecordDelete(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 	path := testRecord{ID: "0002", Project: "clasm"}.write(t, dir)
 	runIngest(t, kb, dir)
@@ -1073,7 +1079,7 @@ func TestCmdIngest_MissingRowNamesRecordDelete(t *testing.T) {
 // frontmatter; ingesting a project directory reads only its records.
 func TestCmdIngest_DatedNotesAreNotRecords(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	proj := filepath.Join(root, "clasm")
+	proj := filepath.Join(root, "agents", "clasm")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, filepath.Join(proj, "decisions"))
 	notes := filepath.Join(proj, "notes")
 	if err := os.MkdirAll(notes, 0o755); err != nil {
@@ -1114,7 +1120,7 @@ func TestRecordFilePattern(t *testing.T) {
 // carries the class; the listing is the report.
 func TestCmdIngest_ClosingErrorDoesNotRepeatTheListedFailure(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 	os.WriteFile(filepath.Join(dir, "0002-broken.md"), []byte("no frontmatter here\n"), 0o644)
 
@@ -1138,7 +1144,7 @@ func TestCmdIngest_ClosingErrorDoesNotRepeatTheListedFailure(t *testing.T) {
 // decision records. A file there named NNNN-... is not one.
 func TestCmdIngest_SkipsTheProjectLayoutsNonRecordDirectories(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	proj := filepath.Join(root, "clasm")
+	proj := filepath.Join(root, "agents", "clasm")
 	testRecord{ID: "0001", Project: "clasm"}.write(t, filepath.Join(proj, "decisions"))
 	for _, d := range []string{"design", "plans", "feature_requests", "notes", "hand-off"} {
 		sub := filepath.Join(proj, d)
@@ -1158,7 +1164,7 @@ func TestCmdIngest_SkipsTheProjectLayoutsNonRecordDirectories(t *testing.T) {
 // DR-0078: [[target|display]] links the target, not the whole span.
 func TestCmdIngest_WikilinkAliasLinksTarget(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	dir := filepath.Join(root, "clasm", "decisions")
+	dir := filepath.Join(root, "agents", "clasm", "decisions")
 	testRecord{ID: "0001", Project: "clasm", Body: "\nSee [[the-long-fire/Anna|Anna]].\n"}.write(t, dir)
 
 	runIngest(t, kb, dir)
@@ -1194,7 +1200,7 @@ func withSourcesKey(t *testing.T, path, list string) {
 
 func TestCmdIngest_RecordSourcesKeyLinksAndRederives(t *testing.T) {
 	kb, root := openWorkspaceKB(t)
-	proj := filepath.Join(root, "work")
+	proj := filepath.Join(root, "agents", "work")
 	path := testRecord{ID: "0001", Project: "work"}.write(t, filepath.Join(proj, "decisions"))
 	withSourcesKey(t, path, `["10.1234/sparql", "https://example.org/a", "doi:10.9/pasted"]`)
 

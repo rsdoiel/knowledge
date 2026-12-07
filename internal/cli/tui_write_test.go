@@ -283,7 +283,7 @@ func TestWrite_AMoveRefusedByTheTableIsANoticeAndWritesNothing(t *testing.T) {
 	m, root := writeModel(t)
 	m = beginStatus(t, m, "clasm/DR-0001") // the chooser offers accepted, rejected, cancelled
 	// Meanwhile the file is edited to rejected, from which accepted is not a move.
-	testRecord{ID: "0001", Title: "The proposed one", Kind: "decision", Trigger: "design", Status: "rejected", Date: "2026-08-03", Project: "clasm"}.write(t, root+"/clasm/decisions")
+	testRecord{ID: "0001", Title: "The proposed one", Kind: "decision", Trigger: "design", Status: "rejected", Date: "2026-08-03", Project: "clasm"}.write(t, root+"/agents/clasm/decisions")
 	before := readFixture(t, root, "clasm", "0001")
 	m, _ = press(t, m, ch('a'), ch('y'))
 	if after := readFixture(t, root, "clasm", "0001"); after != before {

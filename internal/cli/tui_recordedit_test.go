@@ -68,7 +68,7 @@ func draftEditModel(t *testing.T) (*tuiModel, string) {
 }
 
 func realPath(root, id string) string {
-	return filepath.Join(root, "clasm", "decisions", id+"-fixture.md")
+	return filepath.Join(root, "agents", "clasm", "decisions", id+"-fixture.md")
 }
 
 // pressE presses e on a record and delivers the editor's answer, returning the

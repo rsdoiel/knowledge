@@ -39,7 +39,7 @@ func pickerModel(t *testing.T) (*tuiModel, string) {
 			{ID: "0001", Title: "A record elsewhere", Kind: "decision", Trigger: "design", Status: "accepted", Date: "2026-07-01"},
 		},
 	} {
-		dir := filepath.Join(root, project, "decisions")
+		dir := filepath.Join(root, "agents", project, "decisions")
 		for _, r := range recs {
 			r.Project = project
 			r.write(t, dir)
@@ -56,7 +56,7 @@ func pickerModel(t *testing.T) (*tuiModel, string) {
 
 func fileOf(t *testing.T, root, project, id string) string {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join(root, project, "decisions", id+"-fixture.md"))
+	b, err := os.ReadFile(filepath.Join(root, "agents", project, "decisions", id+"-fixture.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
