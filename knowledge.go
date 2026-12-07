@@ -931,7 +931,7 @@ func (kb *KnowledgeBase) renameProjectRow(id int64, new, description string) err
 	return nil
 }
 
-/** Projects returns all projects ordered by creation date.
+/** Projects returns all projects in alphabetical order of name, ignoring case.
  *
  * Returns:
  *   []Project — slice of all project rows; empty (not nil) if none exist.
@@ -945,7 +945,7 @@ func (kb *KnowledgeBase) renameProjectRow(id int64, new, description string) err
  */
 func (kb *KnowledgeBase) Projects() ([]Project, error) {
 	rows, err := kb.db.Query(
-		`SELECT id, name, description, status, created_at FROM projects ORDER BY created_at`,
+		`SELECT id, name, description, status, created_at FROM projects ORDER BY name COLLATE NOCASE, name`,
 	)
 	if err != nil {
 		return nil, err
