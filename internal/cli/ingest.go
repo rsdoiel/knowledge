@@ -102,6 +102,9 @@ type ingestSummary struct {
 	Malformed  []string `json:"malformed,omitempty"`
 	Missing    []string `json:"missing,omitempty"`
 	Errors     []string `json:"errors,omitempty"`
+	// Notes counts the note files read when ingest was given a project's name or
+	// "workspace".
+	Notes noteCounts `json:"notes"`
 	// StatusChanges lists the statuses that arrived through a file (DR-0068).
 	StatusChanges []statusChange `json:"status_changes,omitempty"`
 	// ConceptsCreated lists the concepts the ingest created from [[wikilinks]] and
@@ -152,8 +155,9 @@ func (ing *ingester) noteFailure(err error) {
 	}
 }
 
-/** cmdIngest implements `kb ingest PATH [--dry-run] [--root DIR]`: it walks a
- * directory tree of decision records, upserts each into the records table and
+/** cmdIngest implements `kb ingest NAME|workspace|DIR [--dry-run] [--root DIR]`: it
+ * reads the notes of a named project (or of all, for "workspace") and walks a
+ * directory tree of records, upserts each into the records table and
  * the full-text index, and resolves their cross-references.
  *
  * Ingest is additive. A record whose file has vanished stays in the database
@@ -209,6 +213,9 @@ func cmdIngest(kb *knowledge.KnowledgeBase, dl *DebugLog, jsonOut bool, args []s
 	ing.upsertAll(files)
 	ing.resolveAll()
 	ing.reportMissing(absPath)
+	for _, project := range noteProjects(absRoot, path) {
+		ing.ingestNotes(project)
+	}
 
 	dl.Log("ingest", map[string]any{
 		"path": absPath, "root": absRoot, "dry_run": dryRun,
@@ -231,7 +238,7 @@ func cmdIngest(kb *knowledge.KnowledgeBase, dl *DebugLog, jsonOut bool, args []s
 		// does not say the first failure a second time.
 		return &bulkError{
 			Err: classedAs(exitCodeFor(ing.firstFail), fmt.Errorf(
-				"ingest: %d error(s), listed above; every record that could be ingested was",
+				"ingest: %d error(s), listed above; every file that could be ingested was",
 				len(ing.summary.Errors))),
 			Items: ing.failures,
 		}
@@ -877,6 +884,9 @@ func writeIngestText(out io.Writer, s ingestSummary) {
 	fmt.Fprintf(out, "%d added, %d updated, %d skipped, %d failed\n",
 		s.Added, s.Updated, s.Skipped, s.Failed)
 	fmt.Fprintf(out, "%d supersedes, %d relates_to\n", s.Supersedes, s.RelatesTo)
+	if n := s.Notes; n != (noteCounts{}) {
+		fmt.Fprintf(out, "notes: %d added, %d updated, %d skipped, %d failed\n", n.Added, n.Updated, n.Skipped, n.Failed)
+	}
 	writeStatusChanges(out, s.StatusChanges)
 	writeNewConcepts(out, s.ConceptsCreated, s.DryRun)
 	for _, group := range []struct {

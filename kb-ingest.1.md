@@ -27,13 +27,19 @@ Ingest reads only the agents directory of the current workspace. What to read is
 one argument:
 
 workspace
-:  the whole agents tree: the workspace's decisions and every project's records
+:  the whole agents tree: the workspace's decisions, and every project's records
+   and notes
 
 NAME
-:  a project's name, meaning agents/projects/NAME
+:  a project's name: the records and notes under agents/projects/NAME
 
 DIR
-:  a directory inside agents, relative to the current directory
+:  a directory inside agents, relative to the current directory; records only
+
+A note is a markdown file under agents/projects/NAME/notes. It is ingested as a
+document (see kb-document(1)), so it joins the review queue, and is counted
+on a "notes:" line ("notes" in --json). A note whose file is gone is reported as
+missing and kept. Hand-offs and feature requests are not read.
 
 workspace and a project's name work from anywhere in the workspace, and win over
 a directory of the same name (write ./NAME for the directory). A directory
