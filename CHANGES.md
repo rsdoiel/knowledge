@@ -3,6 +3,23 @@
 Reconstructed for v0.0.1 through v0.0.3 from each tag's `codemeta.json`
 release notes; maintained going forward.
 
+## Unreleased
+
+### Removed
+
+- **Semantic search** (the preview), which now continues as the separate `semantic` experiment: `kb search -semantic`,
+  `-hybrid` and `-min-score`, `kb embed`, `kb model`, the interface's search-mode toggle, and the nested
+  `github.com/rsdoiel/knowledge/semantic` module. Plain `kb search` is unchanged.
+
+### Upgrading
+
+- The removed options and verbs are now usage errors (exit 2).
+- `kb` no longer uses `agents/knowledge.vectors.db`, `agents/models/` or the models in your user data directory
+  (`kb/models`). Delete them by hand if you do not want them. `kb init` no longer adds `.gitignore` lines for them, and its
+  `--json` output has no `gitignore_added`.
+- Go programs that import `knowledge` lose the exported embedding, chunking and vector functions.
+- Releases have one tag again; earlier `semantic/vX.Y.Z` tags remain.
+
 ## v0.0.33 — 2026-11-29
 
 ### Additional Changes

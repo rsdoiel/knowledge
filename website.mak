@@ -21,7 +21,7 @@ PANDOC = $(shell which pandoc)
 PROGRAMS = kb
 
 # The verb pages, kb-TOPIC.1.md; the same list as KB_TOPICS in the Makefile (site_test.go checks).
-KB_TOPICS = project observation concept link unlink source search merge check-db stats story export import ingest record document index init model embed completion verbs version topics
+KB_TOPICS = project observation concept link unlink source search merge check-db stats story export import ingest record document index init completion verbs version topics
 
 # Every published page, in the order of the table of contents, README.md first:
 # it is the home page. The files in NO_PUBLISH are not pages.

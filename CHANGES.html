@@ -21,6 +21,31 @@
 <h1 id="changes">Changes</h1>
 <p>Reconstructed for v0.0.1 through v0.0.3 from each tag’s
 <code>codemeta.json</code> release notes; maintained going forward.</p>
+<h2 id="unreleased">Unreleased</h2>
+<h3 id="removed">Removed</h3>
+<ul>
+<li><strong>Semantic search</strong> (the preview), which now continues
+as the separate <code>semantic</code> experiment:
+<code>kb search -semantic</code>, <code>-hybrid</code> and
+<code>-min-score</code>, <code>kb embed</code>, <code>kb model</code>,
+the interface’s search-mode toggle, and the nested
+<code>github.com/rsdoiel/knowledge/semantic</code> module. Plain
+<code>kb search</code> is unchanged.</li>
+</ul>
+<h3 id="upgrading">Upgrading</h3>
+<ul>
+<li>The removed options and verbs are now usage errors (exit 2).</li>
+<li><code>kb</code> no longer uses
+<code>agents/knowledge.vectors.db</code>, <code>agents/models/</code> or
+the models in your user data directory (<code>kb/models</code>). Delete
+them by hand if you do not want them. <code>kb init</code> no longer
+adds <code>.gitignore</code> lines for them, and its <code>--json</code>
+output has no <code>gitignore_added</code>.</li>
+<li>Go programs that import <code>knowledge</code> lose the exported
+embedding, chunking and vector functions.</li>
+<li>Releases have one tag again; earlier <code>semantic/vX.Y.Z</code>
+tags remain.</li>
+</ul>
 <h2 id="v0.0.33-2026-11-29">v0.0.33 — 2026-11-29</h2>
 <h3 id="additional-changes">Additional Changes</h3>
 <ul>

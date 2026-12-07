@@ -10,8 +10,7 @@ import (
 )
 
 // plainSearchCases are plain (lexical) searches whose output must not change
-// when the semantic flags are added to kb search (semantic plan T8). The golden
-// file holds the output recorded before the flags existed; set
+// by changes around kb search. The golden file holds recorded output; set
 // KB_UPDATE_GOLDEN=1 to rewrite it on purpose.
 var plainSearchCases = [][]string{
 	{"search", "slow"},
@@ -30,12 +29,25 @@ func TestSearchPlain_OutputIsByteIdentical(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := newEmbedFixture(t, 3)
-	f.obs("a different note about caching")
+	noTerminal(t)
+	dir := t.TempDir()
+	t.Chdir(dir)
+	db := filepath.Join(dir, "kb.db")
+	setup := [][]string{{"project", "add", "p", "a project"}}
+	for i := range 3 {
+		setup = append(setup, []string{"observation", "add", "--project", "p", "note", "observation " + strconv.Itoa(i) + " about slow inference on the Raspberry Pi"})
+	}
+	setup = append(setup, []string{"observation", "add", "--project", "p", "note", "a different note about caching"})
+	for _, args := range setup {
+		var o, e bytes.Buffer
+		if code := mainRun(append([]string{"--db", db}, args...), &o, &e); code != 0 {
+			t.Fatalf("%v: %s", args, e.String())
+		}
+	}
 	var got strings.Builder
 	for _, args := range plainSearchCases {
 		var o, e bytes.Buffer
-		code := mainRun(append([]string{"--db", f.db}, args...), &o, &e)
+		code := mainRun(append([]string{"--db", db}, args...), &o, &e)
 		got.WriteString("$ kb " + strings.Join(args, " ") + "\n")
 		got.WriteString(o.String())
 		got.WriteString("-- stderr --\n" + e.String())

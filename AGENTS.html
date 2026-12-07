@@ -67,10 +67,11 @@ verb table calls these <code>plan_apply</code>.</li>
 verb, a bare group (<code>kb record</code>) and <code>kb -i</code> need
 a terminal and exit 2 without one. Give the whole command.</li>
 <li><strong>Ingest one corpus at a time.</strong>
-<code>kb ingest agents/projects/NAME/decisions</code>, or
-<code>agents/decisions</code>. The path is relative to the current
-directory. A file named <code>YYYY-MM-DD-...md</code> is a note, not a
-record, and notes need no frontmatter.</li>
+<code>kb ingest NAME</code> (a project’s records), or
+<code>kb ingest agents/decisions</code>. Ingest reads only the
+workspace’s <code>agents/</code> tree. A file named
+<code>YYYY-MM-DD-...md</code> is a note, not a record, and notes need no
+frontmatter.</li>
 </ol>
 <h2 id="verbs">Verbs</h2>
 <p>Each is <code>kb VERB</code>; the class is what it does to the
@@ -126,11 +127,7 @@ source</td>
 <td>read</td>
 <td><code>kb search TERM</code>, or scoped:
 <code>kb search harvey/records TERM</code>,
-<code>kb search /concepts TERM</code>; in the semantic build
-<code>kb search -semantic TERM</code> and <code>-hybrid TERM</code> rank
-by meaning (flags first, then scope and term; needs
-<code>kb model fetch</code> and <code>kb embed</code>; exit 66 without
-them, 2 in the plain build)</td>
+<code>kb search /concepts TERM</code></td>
 </tr>
 <tr>
 <td><code>record</code>
@@ -182,20 +179,6 @@ and who learns a fact; all need <code>--project</code></td>
 <td><code>export</code>, <code>import</code>, <code>merge</code></td>
 <td>cli_only</td>
 <td>portable snapshots and reconciling two databases</td>
-</tr>
-<tr>
-<td><code>model</code> (<code>install fetch list</code>)</td>
-<td>direct, read</td>
-<td>manage the embedding model files semantic search needs; files only,
-no database, no network except <code>fetch</code></td>
-</tr>
-<tr>
-<td><code>embed</code> (<code>-status</code>,
-<code>-rebuild</code>)</td>
-<td>direct</td>
-<td>build and update the semantic-search index
-(<code>agents/knowledge.vectors.db</code>); semantic build only; write
-verbs keep it current when it exists</td>
 </tr>
 <tr>
 <td><code>init</code>, <code>completion</code>, <code>verbs</code>,

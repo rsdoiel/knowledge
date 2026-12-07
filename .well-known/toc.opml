@@ -2,7 +2,7 @@
 <opml version="2.0">
 	<head>
 		<title>knowledge</title>
-		<dateModified>Sun, 29 Nov 2026 12:24:00 -0800</dateModified>
+		<dateModified>Mon, 7 Dec 2026 11:53:33 -0800</dateModified>
 	</head>
 	<body>
 		<outline text="Pages">
@@ -27,8 +27,6 @@
 			<outline text="kb-document" url="https://rsdoiel.github.io/knowledge/kb-document.1.md"></outline>
 			<outline text="kb-index" url="https://rsdoiel.github.io/knowledge/kb-index.1.md"></outline>
 			<outline text="kb-init" url="https://rsdoiel.github.io/knowledge/kb-init.1.md"></outline>
-			<outline text="kb-model" url="https://rsdoiel.github.io/knowledge/kb-model.1.md"></outline>
-			<outline text="kb-embed" url="https://rsdoiel.github.io/knowledge/kb-embed.1.md"></outline>
 			<outline text="kb-completion" url="https://rsdoiel.github.io/knowledge/kb-completion.1.md"></outline>
 			<outline text="kb-verbs" url="https://rsdoiel.github.io/knowledge/kb-verbs.1.md"></outline>
 			<outline text="kb-version" url="https://rsdoiel.github.io/knowledge/kb-version.1.md"></outline>

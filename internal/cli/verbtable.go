@@ -147,8 +147,6 @@ var verbTable = []verbSpec{
 		leaf("frontmatter", classPlanApply, mi("Frontmatter…", "propose frontmatter for a file", 6, "", "kb document frontmatter PATH")), sub("delete", classRemoving),
 	}, Flags: []string{"--project", "--concept", "--dry-run", "--accept", "--accept-keywords", "--set", "--by",
 		"--confidence", "--status", "--title", "--format", "--no-prompt"}},
-	{Name: "embed", Summary: "bring the semantic-search index in step with the knowledge base", Class: classDirect,
-		Flags: []string{"--status", "--rebuild"}},
 	{Name: "export", Summary: "write a portable JSON-L snapshot of the database", Class: classCLIOnly,
 		Flags: []string{"--project", "--out"}},
 	{Name: "format", Summary: "a fully assembled Markdown view of one project or every project", Class: classRead,
@@ -165,9 +163,6 @@ var verbTable = []verbSpec{
 	}},
 	{Name: "merge", Summary: "reconcile two knowledge.db files that drifted independently", Class: classCLIOnly,
 		Flags: []string{"--a", "--b", "--out", "--force"}},
-	{Name: "model", Summary: "install, fetch and list the embedding models semantic search uses", Subverbs: []subverbSpec{
-		sub("install", classDirect), sub("fetch", classDirect), sub("list", classRead),
-	}, Flags: []string{"--workspace", "--dir", "--name", "--source"}},
 	{Name: "observation", Summary: "manage observations", Menu: mi("Observations", "notes, findings, decisions, questions", 3, "", "kb observation"), Subverbs: []subverbSpec{
 		leaf("add", classAdditive, mi("New observation…", "record a note, finding or decision", 2, "", "kb observation add --project P KIND BODY")), leaf("list", classRead, mi("Browse", "a project's observations", 1, "", "kb observation list --project P")), sub("show", classRead), sub("update", classChanging),
 		{Name: "review", Subverbs: []subverbSpec{sub("list", classRead), sub("promote", classChanging)}},

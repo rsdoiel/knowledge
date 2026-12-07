@@ -136,10 +136,7 @@ cancels something in progress, such as a search being typed, and does nothing
 otherwise, so it never closes a screen. Ctrl-C quits from anywhere. A line at
 the bottom of every screen lists the keys that apply. While you type in the
 search prompt every key is text, q included, so a term that starts with q works;
-Esc leaves the prompt, and q is a command again afterwards. In the semantic
-build Tab in the prompt switches the next search between words, meaning and
-both, as {app_name} search -semantic and -hybrid rank them, and the prompt says
-which; the plain build has no Tab and no label.
+Esc leaves the prompt, and q is a command again afterwards.
 
 u cuts a link: on a project's Concepts tab it unlinks the selected concept from the
 project, and on an observation it lists the observation's concept and source
@@ -270,7 +267,7 @@ record set-status showing old to new; delete asks for the name to be typed, as d
 does, for a project, observation, concept or record; ingest and the document and
 record fuzzy-tag verbs show their --dry-run first; document review promote ID
 opens the review form for a drafted section and document draft asks first; merge,
-import, init, model, export and completion are command line only. While you type, every key is text; Esc cancels.
+import, init, export and completion are command line only. While you type, every key is text; Esc cancels.
 
 A complete command always runs as a command and prints, on a terminal or not, so
 scripts can rely on it. Only an incomplete one opens the interface, and only on
@@ -305,10 +302,6 @@ over each:
 KB_DB
 : the path to the database, as -db. Not read by init, index, merge or
   completion, which refuse -db
-
-KB_MODEL_DIR
-: the directory that holds embedding models, in place of the workspace's
-  agents/models/ and the user data directory (see {app_name}-model(1))
 
 KB_PROJECT
 : the project to act on when none is given and the current directory belongs to
@@ -394,14 +387,6 @@ index
 init
 : create a new, empty workspace — see {app_name}-init(1)
 
-model
-: install, fetch and list the embedding models semantic search uses — see
-  {app_name}-model(1)
-
-embed
-: bring the semantic-search index in step with the knowledge base — see
-  {app_name}-embed(1)
-
 completion
 : write a shell completion script for bash or PowerShell, or install it — see
   {app_name}-completion(1)
@@ -419,7 +404,7 @@ version, license
 The global options -json, -db and -debug go before the verb: {app_name}
 -json project list. After the verb they are refused, not ignored. So is any
 other flag a verb does not have, and any surplus argument.
-init, index, merge, model and completion never open the ambient database, so -db is
+init, index, merge and completion never open the ambient database, so -db is
 refused for them as well; init takes its target as kb init PATH, merge as -a, -b
 and -out.
 
@@ -521,7 +506,7 @@ the error object on standard output, one after the other.
 {app_name}-stats(1), {app_name}-story(1), {app_name}-export(1),
 {app_name}-import(1), {app_name}-ingest(1), {app_name}-record(1),
 {app_name}-document(1), {app_name}-index(1), {app_name}-init(1),
-{app_name}-model(1), {app_name}-embed(1), {app_name}-completion(1), {app_name}-verbs(1), {app_name}-version(1), {app_name}-topics(1)
+{app_name}-completion(1), {app_name}-verbs(1), {app_name}-version(1), {app_name}-topics(1)
 
 `
 
@@ -1647,10 +1632,6 @@ author: R. S. Doiel
 
 {app_name} search SCOPE/KIND TERM
 
-{app_name} search -semantic [-min-score N] [SCOPE/[KIND]] TERM
-
-{app_name} search -hybrid [-min-score N] [SCOPE/[KIND]] TERM
-
 {app_name} summary
 
 {app_name} format [--project NAME]
@@ -1722,42 +1703,6 @@ search
   and its section headings as soon as it is ingested, and by its reviewed
   summaries once they are promoted; a section's body text is not searched.
 
--semantic, -hybrid, -min-score N
-: search by meaning, or by meaning and words together. These need the semantic
-  build of {app_name}, an installed model ({app_name} model fetch) and a built
-  index ({app_name} embed); the plain build refuses them (exit 2) and says so.
-  The flags come first, before the scope and the term; after the first word
-  that is not one of them, dashes are part of the term. TERM is plain text in
-  -semantic and FTS5 syntax in the words half of -hybrid. A TERM of plain words
-  that finds fewer than three rows there is also searched for any of its words of
-  four letters or more; that re-ranks rows found by meaning and adds none. A TERM
-  in FTS5 syntax is never rewritten.
-
-  -semantic ranks each row by how close its best chunk is to TERM and keeps
-  those at or above the cutoff (-min-score, from -1 to 1, 0.35 by default, -1
-  keeps every row). A hit shows the chunk that matched, without « » marks,
-  and its score. -hybrid fuses that ranking with the full-text one: a row
-  both found comes before a row only one found, and "via" says which (both,
-  words, meaning). Only records, observations, concepts and documents are
-  embedded, so sources/ and projects are refused (exit 2) and an unscoped
-  search covers those four kinds. Output is grouped by kind with counts, at
-  most 50 rows, and with -json each result has score and chunk (and via for
-  -hybrid). Rows not yet indexed cannot be found by meaning; a note on
-  standard error says how many. Plain {app_name} search is unchanged.
-
-  Which to use. Plain search needs every word of TERM to appear in a row, so a
-  question typed as a sentence finds nothing; it is the right tool for a name
-  or an exact word. -semantic is the one for a question. -hybrid adds the
-  words half to -semantic: it puts a row that both found first, and shows rows
-  only the words found. On a labelled set of 34 queries (written by the same
-  model that wrote the search, and corrected once after the author looked over
-  where it disagreed, so read the figures as indicative) -semantic scored a
-  mean reciprocal rank of 0.82 and a recall at ten of 0.88, against 0.11 and
-  0.15 for plain search given the same queries. With the words half typed as is,
-  -hybrid found about the same rows as -semantic; widened to any word when the
-  typed words find little, it ranked better on a drafted and a paraphrased set and
-  about the same on a larger one (DR-0094). Semantic search is a preview.
-
 summary
 : a formatted overview of every project and its most recent observations
 
@@ -1775,27 +1720,12 @@ summary and format.
 : search found something, or summary or format printed its view
 
 1
-: search found nothing (-semantic: nothing at or above the cutoff); a scope with no members (workspace/observations,
+: search found nothing; a scope with no members (workspace/observations,
   harvey/projects); or format --project names a project that does not exist
 
 2
 : no TERM, a first word that starts with a dash and is not after --, an unknown
-  flag, a scope or kind that does not exist, or a surplus argument to summary;
-  -semantic or -hybrid together, or in a build without semantic search;
-  -min-score without one of them or with a value outside -1 to 1; -semantic or
-  -hybrid with sources or projects
-
-65
-: -semantic or -hybrid: the index was built by another model
-  ({app_name} embed -rebuild)
-
-66
-: -semantic or -hybrid: the model is not installed, or there is no index yet
-  ({app_name} model fetch, {app_name} embed)
-
-75
-: -semantic or -hybrid: {app_name} embed is building the index; search again
-  when it has finished
+  flag, a scope or kind that does not exist, or a surplus argument to summary
 
 # SEE ALSO
 
@@ -3107,12 +3037,6 @@ init is idempotent. Run again against an already-initialized workspace, it
 reports that and leaves the existing database untouched; it never truncates
 or overwrites data.
 
-When the workspace is inside a git work tree, init also makes sure PATH/.gitignore
-lists agents/models/ and agents/knowledge.vectors.db, the downloaded embedding
-models and the semantic-search index, which are large and rebuilt. It adds only the
-lines that are missing, says so, and leaves a .gitignore that has them alone.
-Outside a git work tree it does nothing of the kind and assumes no git.
-
 # OPTIONS
 
 None beyond the standard options. The global -db option does not apply: init
@@ -3148,252 +3072,6 @@ The workspace convention, as described in {app_name}(1).
 # SEE ALSO
 
 {app_name}(1), {app_name}-import(1), {app_name}-ingest(1)
-`
-
-// EmbedHelpText is the kb-embed(1) man page.
-const EmbedHelpText = `---
-title: {app_name}-embed
-section: 1
-header: user manual
-footer: version {version} {release_hash}
-date: {release_date}
-author: R. S. Doiel
----
-
-# NAME
-
-{app_name}-embed — bring the semantic-search index in step with the knowledge base
-
-# SYNOPSIS
-
-{app_name} embed
-
-{app_name} embed -status
-
-{app_name} embed -rebuild
-
-# DESCRIPTION
-
-Semantic search finds rows by meaning, not by their words. It needs an index: a
-vector for each passage of each observation, decision record, concept and
-reviewed document summary, kept in agents/knowledge.vectors.db beside the
-database. embed builds that index and keeps it current. It needs the semantic
-build of {app_name} and an installed model ({app_name}-model(1)); the plain build
-has no embedder and exits 2.
-
-Semantic search is a preview in this release. Measured on a Raspberry Pi 5 (4
-cores, 16 GB) over a copy of this workspace's knowledge base, 947 rows in about
-4,400 passages: the first index took about 15 minutes (about 4.7 passages a
-second) and used up to 0.9 GB of memory; running embed again with nothing
-changed took a fraction of a second. A search takes about half a second,
-mostly loading the model. The semantic kb is about 33 MB against 21 MB for
-the plain one, and the model is about 87 MB. Another machine will differ.
-Run the first embed in a terminal you can leave, or detach it; it can be
-interrupted and resumed.
-
-Run with no flag, embed works out which rows are new or changed since they were
-embedded, embeds only those, and drops the entries of rows that are gone. A
-passage whose text did not change keeps its vector, so editing one paragraph of a
-long record embeds one passage. The first run over a large knowledge base takes
-minutes on a small machine; later runs take seconds.
-
-The work is committed a batch at a time. Interrupt it (Ctrl-C) and at most one
-batch is lost; run embed again to carry on where it stopped. Progress goes to
-standard error.
-
--status
-: report, and change nothing: the rows by kind, the model the index was built
-  with, how many rows and passages are not indexed yet, and how many index
-  entries belong to rows that are gone. It loads no model and works in the plain
-  build too.
-
--rebuild
-: delete the index and embed everything again. This is the remedy for an index
-  built by a different model (exit 65), and the way to start over.
-
-A command that writes rows ({app_name} observation add, ingest, record and
-concept changes, document review promote) also updates the index for the rows it
-changed, when an index exists and the model is installed; this never changes the
-command's result. When it cannot (no model, another embed running, a different
-model, or more than a few dozen rows after a merge or an import) the command
-says in one line that rows are not yet indexed. {app_name} merge, import and
-check-db leave the index alone, so rows they bring in are simply not indexed
-until the next embed. The interactive interface's own edits do not update the
-index at all; run embed to bring it up to date.
-
-Only one embed writes the index at a time. A second gets exit 75 and may be run
-again later; a run that was killed does not block the index for more than five
-minutes.
-
-# OPTIONS
-
-The global -json option applies. The global -db option selects the database
-whose index is built.
-
-# FILES
-
-agents/knowledge.vectors.db
-: the index, beside the database; never part of the database or its JSON-L
-  export. {app_name} init adds it to .gitignore in a git workspace.
-
-# EXAMPLES
-
-~~~shell
-{app_name} model fetch
-{app_name} embed
-{app_name} embed -status
-{app_name} embed -rebuild
-~~~
-
-# EXIT STATUS
-
-The workspace convention, as described in {app_name}(1).
-
-0
-: the index is current (nothing may have needed doing), or -status reported
-
-2
-: a bad flag or argument, -status with -rebuild, or a build without semantic search
-
-65
-: the index was built by a different model than the one installed (run
-  {app_name} embed -rebuild), or the index file is not a vector index
-
-66
-: the model is not installed (run {app_name} model fetch)
-
-75
-: another embed holds the index, or this one was interrupted; run it again
-
-# SEE ALSO
-
-{app_name}(1), {app_name}-model(1), {app_name}-search(1)
-`
-
-// ModelHelpText is the kb-model(1) man page.
-const ModelHelpText = `---
-title: {app_name}-model
-section: 1
-header: user manual
-footer: version {version} {release_hash}
-date: {release_date}
-author: R. S. Doiel
----
-
-# NAME
-
-{app_name}-model — install, fetch and list the embedding models semantic search uses
-
-# SYNOPSIS
-
-{app_name} model install PATH [-name NAME] [-workspace] [-dir DIR]
-
-{app_name} model fetch [NAME] [-source URL] [-workspace] [-dir DIR]
-
-{app_name} model list [-workspace] [-dir DIR]
-
-# DESCRIPTION
-
-Semantic search compares the meaning of a question with the meaning of the
-rows in a knowledge base, using an embedding model: a few files, about 87 MB for
-the default, all-MiniLM-L6-v2 (Apache-2.0). model puts those files where
-{app_name} looks for them. It only manages files. It opens no knowledge base,
-and it works the same in a {app_name} built without semantic search, which can
-install a model but not use it; list says which kind of build is running.
-
-install PATH
-: copies a model from a directory, or from a .zip, .tar.gz or .tgz archive
-  holding one, after checking each file against the size and SHA-256 {app_name}
-  has on record for the model. It uses no network. Without PATH it exits 2 and
-  points to fetch and to install PATH. The model is recognised from its files;
-  -name names it explicitly.
-
-fetch [NAME]
-: downloads the model (the default when NAME is omitted), checks each file as it
-  arrives, and installs it. This is the only place {app_name} uses the network,
-  and only when you run it. -source URL fetches the files from a mirror (the
-  files at URL/FILE) instead of the recorded address.
-
-list
-: shows the build's capability, each installed model with where it is and
-  whether its files are all present, and the model the vector index was built
-  with. -json prints the same as a document.
-
-Nothing is left half-installed: files are copied or downloaded into a scratch
-directory that is moved into place only when every file checks out. An
-existing model of the same name is never overwritten; remove its directory
-first to replace it.
-
-# OPTIONS
-
--workspace
-: install into WORKSPACE/agents/models/ instead of the user directory. The
-  workspace is the one found at or above the current directory. In a
-  git work tree {app_name} adds agents/models/ to the workspace's .gitignore
-  if it is missing (the files are large and are not part of the knowledge), and
-  warns if git already tracks them.
-
--dir DIR
-: install into, and look in, DIR instead (KB_MODEL_DIR does the same).
-
--name NAME
-: install: the model the files are, when they cannot be recognised.
-
--source URL
-: fetch: the base address to download from.
-
-The global -json option applies. The global -db option does not: model opens no
-database, and an explicit -db is refused (exit 2).
-
-# FILES
-
-Models are looked for in WORKSPACE/agents/models/NAME/ first, then in the user
-data directory ($XDG_DATA_HOME/kb/models, or ~/.local/share/kb/models;
-~/Library/Application Support/kb/models on macOS; %LocalAppData%\kb\models on
-Windows). KB_MODEL_DIR, or -dir, replaces both. Each installed model has a
-kb-model.json recording what was installed.
-
-# EXAMPLES
-
-~~~shell
-{app_name} model fetch
-{app_name} model install ~/Downloads/all-MiniLM-L6-v2.zip
-{app_name} model install -workspace /media/usb/all-MiniLM-L6-v2
-{app_name} model list
-~~~
-
-# EXIT STATUS
-
-The workspace convention, as described in {app_name}(1).
-
-0
-: the model was installed, or list ran
-
-2
-: a bad flag, a missing PATH, a surplus argument, an unknown subverb or model name, or a -db
-
-65
-: the files are not the model: one is missing, the wrong size, or fails its checksum; or an
-  archive is unreadable or holds a path outside itself
-
-66
-: PATH does not exist, a download was refused as not found, or -workspace found no workspace
-
-69
-: fetch could not reach the source, or it answered with an error
-
-73
-: a model of that name is already installed, or the directory cannot be created
-
-74
-: a copy or a download stopped part way
-
-77
-: the operating system refused access to a directory or file
-
-# SEE ALSO
-
-{app_name}(1), {app_name}-init(1), {app_name}-search(1)
 `
 
 // CompletionHelpText is the kb-completion(1) man page.
@@ -3591,12 +3269,6 @@ index
 
 init
 : create a new, empty workspace
-
-model
-: install, fetch and list the embedding models semantic search uses
-
-embed
-: build and update the semantic-search index
 
 completion
 : write or install a shell completion script for bash or PowerShell

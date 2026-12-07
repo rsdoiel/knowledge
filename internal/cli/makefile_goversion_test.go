@@ -9,7 +9,7 @@ import (
 )
 
 /** goVersionCheck runs `make check-go-version` in a scratch directory holding the
- * repository's Makefile, a go.mod, a codemeta.json, an optional semantic/go.mod and a
+ * repository's Makefile, a go.mod, a codemeta.json and a
  * stub `go` that reports toolchain as its version.
  *
  * Parameters:
@@ -17,16 +17,15 @@ import (
  *   toolchain (string) — what `go env GOVERSION` prints, such as "go1.27.3"
  *   goMod (string) — the go line of go.mod, such as "1.27.3"
  *   codemeta (string) — the version after "Go >= " in codemeta.json
- *   nested (string) — the go line of semantic/go.mod, or "" for none
  *
  * Returns:
  *   string — the combined output of make
  *   error — non-nil when make exited non-zero
  *
  * Example:
- *   out, err := goVersionCheck(t, "go1.27.3", "1.27.3", "1.27.3", "1.27.3")
+ *   out, err := goVersionCheck(t, "go1.27.3", "1.27.3", "1.27.3")
  */
-func goVersionCheck(t *testing.T, toolchain, goMod, codemeta, nested string) (string, error) {
+func goVersionCheck(t *testing.T, toolchain, goMod, codemeta string) (string, error) {
 	t.Helper()
 	for _, tool := range []string{"make", "jq", "sort"} {
 		if _, err := exec.LookPath(tool); err != nil {
@@ -50,9 +49,6 @@ func goVersionCheck(t *testing.T, toolchain, goMod, codemeta, nested string) (st
 	write("Makefile", string(mk), 0o644)
 	write("go.mod", "module example.com/x\n\ngo "+goMod+"\n", 0o644)
 	write("codemeta.json", `{"version": "0.0.1", "softwareRequirements": ["Go >= `+codemeta+`", "git >= 2.0"]}`, 0o644)
-	if nested != "" {
-		write("semantic/go.mod", "module example.com/x/semantic\n\ngo "+nested+"\n", 0o644)
-	}
 	write("bin/go", "#!/bin/sh\n[ \"$1 $2\" = \"env GOVERSION\" ] && echo "+toolchain+"\n", 0o755)
 	cmd := exec.Command("make", "-s", "-f", "Makefile", "--no-builtin-rules", "--no-builtin-variables", "check-go-version")
 	cmd.Dir = dir
@@ -62,25 +58,23 @@ func goVersionCheck(t *testing.T, toolchain, goMod, codemeta, nested string) (st
 }
 
 // The Go policy (kb observation 548): the minimum Go is the highest version the
-// release was built with, and go.mod, codemeta.json and the nested module agree.
+// release was built with, and go.mod and codemeta.json agree.
 func TestCheckGoVersion(t *testing.T) {
 	cases := []struct {
-		name                               string
-		toolchain, goMod, codemeta, nested string
-		wantOK                             bool
-		wantInOutput                       string
+		name                       string
+		toolchain, goMod, codemeta string
+		wantOK                     bool
+		wantInOutput               string
 	}{
-		{"all agree", "go1.27.3", "1.27.3", "1.27.3", "1.27.3", true, "consistent"},
-		{"no nested module", "go1.27.3", "1.27.3", "1.27.3", "", true, "consistent"},
-		{"go.mod lower than the Go in use", "go1.27.3", "1.27.0", "1.27.0", "1.27.0", false, "go.mod says go 1.27.0"},
-		{"codemeta differs from go.mod", "go1.27.3", "1.27.3", "1.27.0", "1.27.3", false, "codemeta.json says Go >= 1.27.0"},
-		{"nested module differs", "go1.27.3", "1.27.3", "1.27.3", "1.27.0", false, "semantic/go.mod says go 1.27.0"},
-		{"a go line without a patch counts as .0", "go1.27.0", "1.27", "1.27.0", "1.27", true, "consistent"},
-		{"development toolchain is not guessed at", "go1.28-devel_abc", "1.27.3", "1.27.3", "", false, "cannot read the Go version"},
+		{"all agree", "go1.27.3", "1.27.3", "1.27.3", true, "consistent"},
+		{"go.mod lower than the Go in use", "go1.27.3", "1.27.0", "1.27.0", false, "go.mod says go 1.27.0"},
+		{"codemeta differs from go.mod", "go1.27.3", "1.27.3", "1.27.0", false, "codemeta.json says Go >= 1.27.0"},
+		{"a go line without a patch counts as .0", "go1.27.0", "1.27", "1.27.0", true, "consistent"},
+		{"development toolchain is not guessed at", "go1.28-devel_abc", "1.27.3", "1.27.3", false, "cannot read the Go version"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			out, err := goVersionCheck(t, c.toolchain, c.goMod, c.codemeta, c.nested)
+			out, err := goVersionCheck(t, c.toolchain, c.goMod, c.codemeta)
 			if c.wantOK && err != nil {
 				t.Fatalf("want success, got %v\n%s", err, out)
 			}

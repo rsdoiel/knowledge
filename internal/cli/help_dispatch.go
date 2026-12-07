@@ -71,10 +71,6 @@ func printHelp(out io.Writer, topic string) bool {
 		f(VerbsHelpText)
 	case "version", "license":
 		f(VersionHelpText)
-	case "model":
-		f(ModelHelpText)
-	case "embed":
-		f(EmbedHelpText)
 	default:
 		return false
 	}

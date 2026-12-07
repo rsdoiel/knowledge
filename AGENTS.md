@@ -44,7 +44,7 @@ Each is `kb VERB`; the class is what it does to the database.
 | `concept` (`add list show recall rename set-kind delete suggest`) | read, additive, changing, removing | `show` lists links and the projects a concept spans; a concept has a kind (`character`, `place`, `theme`, `other`) |
 | `link`, `unlink` | additive, removing | link a project or observation to a concept, or an observation to a source |
 | `source` (`add list show remove retract link check-retractions`) | read, additive, changing, removing | cited works; `check-retractions` calls the network |
-| `search` | read | `kb search TERM`, or scoped: `kb search harvey/records TERM`, `kb search /concepts TERM`; in the semantic build `kb search -semantic TERM` and `-hybrid TERM` rank by meaning (flags first, then scope and term; needs `kb model fetch` and `kb embed`; exit 66 without them, 2 in the plain build) |
+| `search` | read | `kb search TERM`, or scoped: `kb search harvey/records TERM`, `kb search /concepts TERM` |
 | `record` (`list pending show set-status supersede fmt new concepts delete fuzzy-tag`) | read, additive, changing, removing | decision records; refer to one as `SCOPE/DR-NNNN`, `harvey/DR-0004` |
 | `ingest` | plan_apply | index a directory of record files |
 | `index` | direct | regenerate a `decisions/index.md` |
@@ -54,8 +54,6 @@ Each is `kb VERB`; the class is what it does to the database.
 | `stats` | read | counts of rows, links and checks, and a line per project |
 | `check-db` | read | compare the database with its JSON-L dump |
 | `export`, `import`, `merge` | cli_only | portable snapshots and reconciling two databases |
-| `model` (`install fetch list`) | direct, read | manage the embedding model files semantic search needs; files only, no database, no network except `fetch` |
-| `embed` (`-status`, `-rebuild`) | direct | build and update the semantic-search index (`agents/knowledge.vectors.db`); semantic build only; write verbs keep it current when it exists |
 | `init`, `completion`, `verbs`, `version`, `license` | cli_only | create a workspace, shell completion, the verb table, the version, the license (as `-version` and `-license`) |
 
 ## Exit codes

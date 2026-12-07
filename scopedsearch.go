@@ -30,9 +30,8 @@ var searchKindSource = map[string]string{
 	"projects":     "project",
 }
 
-// searchKindSources lists every source_type a kind finds, in lexical search and
-// in semantic search alike: the document entry is embedded (DR-0092's open
-// question, decided 2026-11-20), so an unreviewed document is found by meaning.
+// searchKindSources lists every source_type a kind finds, for the kinds that
+// have more than one.
 var searchKindSources = map[string][]string{
 	"documents": {"document_summary", "document"},
 }
@@ -132,13 +131,9 @@ type scopeFilter struct {
 }
 
 /** scopeFilter validates a scope and builds the restriction it puts on kb_fts
- * rows, shared by SearchScoped and the semantic-search corpus so there is one
- * definition of what a scope contains. allowed is the kinds the caller can
- * serve (SearchKinds for lexical search); a kind outside it is ErrInvalid. When
- * always is true the restriction is built even for an unscoped search with no
- * kinds, so a caller that serves fewer kinds than the index holds is limited to them.
+ * rows. An unknown kind is ErrInvalid.
  */
-func (kb *KnowledgeBase) scopeFilter(scope SearchScope, allowed []string, always bool) (scopeFilter, error) {
+func (kb *KnowledgeBase) scopeFilter(scope SearchScope) (scopeFilter, error) {
 	if scope.Project != "" && scope.Workspace {
 		return scopeFilter{}, invalidf("knowledge: a search scope is a project or the workspace tier, not both")
 	}
@@ -152,9 +147,6 @@ func (kb *KnowledgeBase) scopeFilter(scope SearchScope, allowed []string, always
 	for _, k := range scope.Kinds {
 		if _, ok := searchKindSource[k]; !ok {
 			return scopeFilter{}, invalidf("knowledge: unknown search kind %q (one of %s)", k, strings.Join(SearchKinds, ", "))
-		}
-		if !containsString(allowed, k) {
-			return scopeFilter{}, invalidf("knowledge: kind %q cannot be searched this way (one of %s)", k, strings.Join(allowed, ", "))
 		}
 	}
 	var pid int64
@@ -172,7 +164,7 @@ func (kb *KnowledgeBase) scopeFilter(scope SearchScope, allowed []string, always
 	// The kinds that can have members in this scope.
 	requested := scope.Kinds
 	if len(requested) == 0 {
-		requested = allowed
+		requested = SearchKinds
 	}
 	var kinds []string
 	for _, k := range requested {
@@ -190,7 +182,7 @@ func (kb *KnowledgeBase) scopeFilter(scope SearchScope, allowed []string, always
 	// where is "" for the global, all-kinds search, which is Search's own query.
 	var where string
 	var args []any
-	if scoped || len(scope.Kinds) > 0 || always {
+	if scoped || len(scope.Kinds) > 0 {
 		var ors []string
 		for _, k := range kinds {
 			for _, st := range kindSourceTypes(k) {
@@ -251,7 +243,7 @@ func (kb *KnowledgeBase) SearchScoped(term string, scope SearchScope) (*ScopedSe
 	if !kb.ftsAvailable {
 		return nil, fmt.Errorf("full-text search is not available (FTS5 not compiled in)")
 	}
-	f, err := kb.scopeFilter(scope, SearchKinds, false)
+	f, err := kb.scopeFilter(scope)
 	if err != nil {
 		return nil, err
 	}
