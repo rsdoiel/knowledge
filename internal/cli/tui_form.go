@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
@@ -201,10 +200,7 @@ func (m *tuiModel) finishForm() (tea.Model, tea.Cmd) {
 	}
 	m.reloadAfterRemoval()
 	if projects, err := m.kb.Projects(); err == nil {
-		items := make([]list.Item, len(projects))
-		for i, p := range projects {
-			items[i] = projectItem{p}
-		}
+		items := m.projectItems(projects)
 		at := m.projectList.Index()
 		m.clearFilter(viewProjects)
 		m.projectList.SetItems(items)

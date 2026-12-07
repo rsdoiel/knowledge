@@ -337,10 +337,7 @@ func (m *tuiModel) reloadAfterRemoval() {
 			m.setErr(err)
 			return
 		}
-		items := make([]list.Item, len(projects))
-		for i, p := range projects {
-			items[i] = projectItem{p}
-		}
+		items := m.projectItems(projects)
 		m.clearFilter(viewProjects)
 		m.projectList.SetItems(items)
 		keep(&m.projectList, at)

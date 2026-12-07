@@ -286,7 +286,7 @@ func (m *tuiModel) updatePlans(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case "d":
 		return m.removeSelected()
 	case "i":
-		return m.ingestPlans()
+		return m.ingestProject()
 	case "q":
 		return m.goTo(viewProjects, nil)
 	case "esc":
@@ -320,7 +320,7 @@ func (m *tuiModel) updateNotes(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case "i":
-		return m.ingestNotes()
+		return m.ingestProject()
 	case "q":
 		return m.goTo(viewProjects, nil)
 	case "esc":
@@ -337,71 +337,6 @@ func (m *tuiModel) updateNotes(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.noteList, cmd = m.noteList.Update(msg)
 	return m, cmd
-}
-
-// ingestPlans ingests the project's design and plans directories, then reloads the
-// Plans and Records tabs.
-func (m *tuiModel) ingestPlans() (tea.Model, tea.Cmd) {
-	root := recordRoot(m.kb, recordFlags{})
-	added, updated := 0, 0
-	var first error
-	for _, sub := range []string{"design", "plans"} {
-		dir := filepath.Join(projectDir(root, m.selectedProject.Name), sub)
-		if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
-			continue
-		}
-		var buf bytes.Buffer
-		err := cmdIngest(m.kb, nil, true, []string{dir, "--root", root}, &buf)
-		var s ingestSummary
-		if jerr := json.Unmarshal(buf.Bytes(), &s); jerr == nil {
-			added += s.Added
-			updated += s.Updated
-		}
-		if err != nil && first == nil {
-			first = err
-		}
-	}
-	for _, load := range []func() error{m.loadRecords, m.loadPlans} {
-		if err := load(); err != nil {
-			m.setErr(err)
-			return m, nil
-		}
-	}
-	m.notice = fmt.Sprintf("ingested the design and plan files: %d added, %d updated", added, updated)
-	if first != nil {
-		m.notice += "\n" + first.Error()
-	}
-	return m, nil
-}
-
-// ingestNotes ingests the project's note files that are not in the database or have
-// changed, then reloads the Notes tab.
-func (m *tuiModel) ingestNotes() (tea.Model, tea.Cmd) {
-	root := recordRoot(m.kb, recordFlags{})
-	added, updated := 0, 0
-	var first error
-	for _, rel := range noteFiles(root, m.selectedProject.Name) {
-		res, err := ingestDocumentFile(m.kb, m.selectedProject.ID, root, rel, false)
-		switch {
-		case err != nil:
-			if first == nil {
-				first = fmt.Errorf("%s: %w", rel, err)
-			}
-		case res.Action == "added":
-			added++
-		case res.Action == "updated":
-			updated++
-		}
-	}
-	if err := m.loadNotes(); err != nil {
-		m.setErr(err)
-		return m, nil
-	}
-	m.notice = fmt.Sprintf("ingested the notes: %d added, %d updated", added, updated)
-	if first != nil {
-		m.notice += "\n" + first.Error()
-	}
-	return m, nil
 }
 
 // readNote shows a note's file in the pager, or the built-in viewer with none.

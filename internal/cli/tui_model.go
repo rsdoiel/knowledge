@@ -66,9 +66,17 @@ type tuiStart struct {
 // collide list.DefaultItem's required Description() method with the
 // wrapped type's own Description field (Project, Observation both have
 // one).
-type projectItem struct{ p knowledge.Project }
+type projectItem struct {
+	p       knowledge.Project
+	pending map[string]int // files waiting, by project name; shared by the list
+}
 
-func (i projectItem) Title() string { return i.p.Name }
+func (i projectItem) Title() string {
+	if n := i.pending[i.p.Name]; n > 0 {
+		return fmt.Sprintf("%s (+%d)", i.p.Name, n)
+	}
+	return i.p.Name
+}
 func (i projectItem) Description() string {
 	return fmt.Sprintf("[%s] %s", i.p.Status, i.p.Description)
 }
@@ -151,70 +159,74 @@ type tuiModel struct {
 	dl    *DebugLog
 	state viewState
 
-	projectList     list.Model
-	observationList list.Model
-	conceptList     list.Model
-	searchList      list.Model
-	recordList      list.Model
-	searchInput     textinput.Model
-	searchMode      searchMode // words, meaning or both; Tab changes it where the build can search by meaning
-	searching       bool
-	searchFrom      viewState    // where a search began, which q from its results returns to
-	group           string       // the group whose menu is shown, in viewGroup
-	menuCursor      int          // the row in the top menu
-	groupCursor     int          // the row in a group menu
-	quitting        bool         // set when the program has been told to quit
-	review          *reviewModel // the status review in progress, in viewReview
-	reviewRec       *knowledge.Record
-	reviewRef       string
-	reviewFrom      string
-	reviewOptions   []string
-	reviewRaw       []byte
-	reviewBack      viewState // the screen the review returns to
-	text            viewport.Model
-	removal         *removalPlan // the delete the gate is asking about, in viewRemove
-	removeInput     *typedConfirmModel
-	removeBack      viewState
-	change          *changeFlow // the changing write in progress, in viewChange
-	form            *formFlow   // the additive form in progress, in viewForm
-	plan            *planFlow   // the plan-then-apply write in progress, in viewPlan
-	planView        viewport.Model
-	command         *commandFlow              // the `:` prompt, in viewCommand
-	queueList       list.Model                // the review queue
-	browseList      list.Model                // a Browse list, in viewBrowse
-	unlinkList      list.Model                // an observation's links, in viewUnlink
-	unlinkObs       int64                     // the observation whose links it lists
-	pick            *pickFlow                 // the checklist in progress, in viewPick
-	edit            *recordEdit               // the record edit in progress, in viewRecordEdit
-	picker          *pickerFlow               // the record picker in progress, in viewPicker
-	pickList        list.Model                // the picker's records, in viewPicker
-	reviewNote      *knowledge.Document       // the note being read, when the viewer shows one
-	planList        list.Model                // a project's designs and plans, in viewPlans
-	noteList        list.Model                // a project's notes, in viewNotes
-	planStale       int                       // design and plan files on disk not ingested or changed since
-	noteStale       int                       // note files on disk not ingested or changed since
-	browseKind      string                    // what it lists: concept, source or document
-	filters         map[viewState]*listFilter // the filter of each list that has one in force
-	unit            *summaryUnit              // the summary unit in progress, in viewSummary
-	textPurpose     string
-	textPlain       []string        // the viewer's lines without colour, for the find
-	textLines       []string        // the viewer's lines as drawn, colour included, for the marks
-	colorOn         bool            // the terminal shows colour (tea.ColorProfileMsg); NO_COLOR is checked apart
-	isDark          bool            // the terminal background is dark; assumed until it answers
-	textMarks       bool            // whether the find may mark matches (colour is on)
-	finding         bool            // a find term is being typed in the viewer
-	findInput       textinput.Model // the viewer's find prompt
-	findQuery       string
-	findHits        []int  // the viewer lines that match findQuery
-	findCur         int    // which of findHits the viewer is at
-	notice          string // lines under the screen: a dimmed choice's explanation, or what just happened
-	workspaceDir    string // the workspace directory, for the header
-	dbRel           string // the database path inside it
-	recordCount     int
-	scopeList       list.Model // the Records screens: records in a scope
-	scopeStatus     string     // "" to browse, "proposed" for the pending ones
-	scopeAll        bool       // widened to every scope with a
-	scopeLabel      string     // the scope's name, for the title
+	projectList      list.Model
+	observationList  list.Model
+	conceptList      list.Model
+	searchList       list.Model
+	recordList       list.Model
+	searchInput      textinput.Model
+	searchMode       searchMode // words, meaning or both; Tab changes it where the build can search by meaning
+	searching        bool
+	searchFrom       viewState    // where a search began, which q from its results returns to
+	group            string       // the group whose menu is shown, in viewGroup
+	menuCursor       int          // the row in the top menu
+	groupCursor      int          // the row in a group menu
+	quitting         bool         // set when the program has been told to quit
+	review           *reviewModel // the status review in progress, in viewReview
+	reviewRec        *knowledge.Record
+	reviewRef        string
+	reviewFrom       string
+	reviewOptions    []string
+	reviewRaw        []byte
+	reviewBack       viewState // the screen the review returns to
+	text             viewport.Model
+	removal          *removalPlan // the delete the gate is asking about, in viewRemove
+	removeInput      *typedConfirmModel
+	removeBack       viewState
+	change           *changeFlow // the changing write in progress, in viewChange
+	form             *formFlow   // the additive form in progress, in viewForm
+	plan             *planFlow   // the plan-then-apply write in progress, in viewPlan
+	planView         viewport.Model
+	command          *commandFlow              // the `:` prompt, in viewCommand
+	queueList        list.Model                // the review queue
+	browseList       list.Model                // a Browse list, in viewBrowse
+	unlinkList       list.Model                // an observation's links, in viewUnlink
+	unlinkObs        int64                     // the observation whose links it lists
+	pick             *pickFlow                 // the checklist in progress, in viewPick
+	edit             *recordEdit               // the record edit in progress, in viewRecordEdit
+	picker           *pickerFlow               // the record picker in progress, in viewPicker
+	pickList         list.Model                // the picker's records, in viewPicker
+	reviewNote       *knowledge.Document       // the note being read, when the viewer shows one
+	projectPending   map[string]int            // files waiting, by project name
+	workspacePending int                       // files waiting in the whole workspace
+	recordStale      int                       // record files waiting in the project
+	conceptStale     int                       // concepts an ingest of its records would create
+	planList         list.Model                // a project's designs and plans, in viewPlans
+	noteList         list.Model                // a project's notes, in viewNotes
+	planStale        int                       // design and plan files on disk not ingested or changed since
+	noteStale        int                       // note files on disk not ingested or changed since
+	browseKind       string                    // what it lists: concept, source or document
+	filters          map[viewState]*listFilter // the filter of each list that has one in force
+	unit             *summaryUnit              // the summary unit in progress, in viewSummary
+	textPurpose      string
+	textPlain        []string        // the viewer's lines without colour, for the find
+	textLines        []string        // the viewer's lines as drawn, colour included, for the marks
+	colorOn          bool            // the terminal shows colour (tea.ColorProfileMsg); NO_COLOR is checked apart
+	isDark           bool            // the terminal background is dark; assumed until it answers
+	textMarks        bool            // whether the find may mark matches (colour is on)
+	finding          bool            // a find term is being typed in the viewer
+	findInput        textinput.Model // the viewer's find prompt
+	findQuery        string
+	findHits         []int  // the viewer lines that match findQuery
+	findCur          int    // which of findHits the viewer is at
+	notice           string // lines under the screen: a dimmed choice's explanation, or what just happened
+	workspaceDir     string // the workspace directory, for the header
+	dbRel            string // the database path inside it
+	recordCount      int
+	scopeList        list.Model // the Records screens: records in a scope
+	scopeStatus      string     // "" to browse, "proposed" for the pending ones
+	scopeAll         bool       // widened to every scope with a
+	scopeLabel       string     // the scope's name, for the title
 
 	selectedProject *knowledge.Project
 	err             error
@@ -232,9 +244,10 @@ func newTUIModelAt(kb *knowledge.KnowledgeBase, dl *DebugLog, start tuiStart) (*
 	if err != nil {
 		return nil, err
 	}
+	pending := map[string]int{}
 	items := make([]list.Item, len(projects))
 	for i, p := range projects {
-		items[i] = projectItem{p}
+		items[i] = projectItem{p, pending}
 	}
 	projectList := newBrowserList(true, items, "Projects", 0, 0)
 
@@ -248,7 +261,8 @@ func newTUIModelAt(kb *knowledge.KnowledgeBase, dl *DebugLog, start tuiStart) (*
 		state:  start.state,
 		group:  start.group,
 
-		projectList: projectList,
+		projectList:    projectList,
+		projectPending: pending,
 		// Constructed empty (not left as a zero-value list.Model{}) so
 		// that a WindowSizeMsg arriving before the user has drilled into
 		// anything can still call SetSize on these safely -- list.Model
@@ -265,6 +279,9 @@ func newTUIModelAt(kb *knowledge.KnowledgeBase, dl *DebugLog, start tuiStart) (*
 	m.workspaceDir, m.dbRel = workspaceLabel(kb.Path())
 	if recs, err := kb.ListRecords(knowledge.RecordFilter{}); err == nil {
 		m.recordCount = len(recs)
+	}
+	if start.state == viewProjects {
+		m.refreshPending()
 	}
 	// A deep link opens in the middle of the tree.
 	switch start.state {
@@ -364,7 +381,20 @@ func (m *tuiModel) setState(newState viewState) {
 	if newState != m.state {
 		m.dl.Log("tui_state_change", map[string]any{"from": viewStateNames[m.state], "to": viewStateNames[newState]})
 	}
+	entering := newState == viewProjects && m.state != viewProjects
 	m.state = newState
+	if entering {
+		m.refreshPending()
+	}
+}
+
+// projectItems are the project list's rows, sharing the marks of what is waiting.
+func (m *tuiModel) projectItems(projects []knowledge.Project) []list.Item {
+	items := make([]list.Item, len(projects))
+	for i, p := range projects {
+		items[i] = projectItem{p, m.projectPending}
+	}
+	return items
 }
 
 // setErr logs the error (if non-nil) before storing it -- every m.err
@@ -406,8 +436,14 @@ func (m *tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.unlinkObs != 0 {
 			m.unlinkList.SetSize(m.cols()-4, m.listHeight())
 		}
-		for _, l := range []*list.Model{&m.observationList, &m.conceptList, &m.recordList} {
-			l.SetSize(m.cols()-4, m.tabHeight())
+		for _, l := range []*list.Model{&m.observationList, &m.conceptList} {
+			l.SetSize(m.cols()-4, m.staleHeight(m.tabHeight(), m.projectWaiting()))
+		}
+		m.recordList.SetSize(m.cols()-4, m.staleHeight(m.tabHeight(), m.recordStale))
+		m.projectList.SetSize(m.cols()-4, m.staleHeight(m.listHeight(), m.workspacePending))
+		if m.selectedProject != nil {
+			m.planList.SetSize(m.cols()-4, m.staleHeight(m.tabHeight(), m.planStale))
+			m.noteList.SetSize(m.cols()-4, m.staleHeight(m.tabHeight(), m.noteStale))
 		}
 		return m, nil
 
@@ -937,6 +973,8 @@ func (m *tuiModel) updateProjects(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "d":
 		return m.removeSelected()
+	case "I":
+		return m.ingestWorkspace()
 	case "n":
 		return m.beginForm(m.newProjectForm())
 	case "s":
@@ -957,6 +995,7 @@ func (m *tuiModel) updateProjects(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 					return m, nil
 				}
 			}
+			m.sizeSharedTabs()
 			m.setState(viewObservations)
 		}
 		return m, nil
@@ -1019,6 +1058,8 @@ func (m *tuiModel) updateObservations(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) 
 		return m.beginForm(m.newObservationForm(m.projectName()))
 	case "e":
 		return m.changeSelected("edit")
+	case "i":
+		return m.ingestProject()
 	case "q":
 		return m.goTo(viewProjects, nil)
 	case "esc":
@@ -1047,6 +1088,8 @@ func (m *tuiModel) updateConcepts(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.beginForm(m.newConceptForm())
 	case "e":
 		return m.changeSelected("edit")
+	case "i":
+		return m.ingestProject()
 	case "q":
 		return m.goTo(viewProjects, nil)
 	case "esc":
@@ -1083,6 +1126,8 @@ func (m *tuiModel) updateRecords(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.beginForm(m.newRecordForm(m.projectName()))
 	case "d":
 		return m.removeSelected()
+	case "i":
+		return m.ingestProject()
 	case "q":
 		return m.goTo(viewProjects, nil)
 	case "esc":
@@ -1288,7 +1333,13 @@ func (m *tuiModel) loadRecords() error {
 	for i, r := range records {
 		items[len(records)-1-i] = recordItem{r}
 	}
-	l := newBrowserList(m.isDark, items, fmt.Sprintf("Records — %s", m.selectedProject.Name), m.cols()-4, m.tabHeight())
+	root := recordRoot(m.kb, recordFlags{})
+	m.recordStale, m.conceptStale = 0, 0
+	if dir := projectDir(root, m.selectedProject.Name); isDirectory(dir) {
+		s, _ := m.ingestRun(root, dir, true)
+		m.recordStale, m.conceptStale = waiting(s), len(s.ConceptsCreated)
+	}
+	l := newBrowserList(m.isDark, items, fmt.Sprintf("Records — %s", m.selectedProject.Name), m.cols()-4, m.staleHeight(m.tabHeight(), m.recordStale))
 	m.recordList = l
 	m.clearFilter(viewRecords)
 	return nil
@@ -1498,7 +1549,7 @@ func fitLegend(legend string, width int) string {
 	noMove := strings.TrimPrefix(tight, "↑/↓ j/k move  ")
 	// The arrows hint only repeats the tab keys beside it, so it goes before any
 	// key does.
-	noArrows := strings.Replace(noMove, "←→ ", "", 1)
+	noArrows := strings.Replace(strings.Replace(noMove, "←→ ", "", 1), "I ingest all  ", "", 1)
 	// The link key is the newest and the least used, so it is the first to go.
 	bare := strings.Replace(noArrows, "l link  ", "", 1)
 	short := bare
@@ -1511,12 +1562,14 @@ func fitLegend(legend string, width int) string {
 	for _, r := range [][2]string{{"d delete", "d del"}, {"r rename", "r ren"}, {"s status", "s stat"}} {
 		shorter = strings.Replace(shorter, r[0], r[1], 1)
 	}
-	for _, candidate := range []string{legend, tight, noMove, noArrows, bare, short, shorter} {
+	// Last, the ingest keys: a screen with files waiting says the key above its list.
+	noIngest := strings.Replace(shorter, "i ingest  ", "", 1)
+	for _, candidate := range []string{legend, tight, noMove, noArrows, bare, short, shorter, noIngest} {
 		if lipgloss.Width(candidate) <= width {
 			return candidate
 		}
 	}
-	return shorter
+	return noIngest
 }
 
 // legendFull is the legend before it is fitted to the window.
@@ -1570,20 +1623,20 @@ func (m *tuiModel) legendFull() string {
 	case viewText:
 		return m.textLegend()
 	case viewRecords:
-		return move + "   Enter read   s status   e edit   u supersede   l link   d delete   ←→ o c r p N tabs   S search   q back"
+		return move + "   Enter read   s status   e edit   u supersede   l link   d delete   i ingest   ←→ o c r p N tabs   S search   q back"
 	case viewPlans:
 		return move + "   Enter read   s status   e edit   u supersede   l link   d delete   i ingest   ←→ o c r p N tabs   S search   q back"
 	case viewNotes:
 		return move + "   Enter read   e edit   i ingest   ←→ o c r p N tabs   S search   q back"
 	case viewObservations, viewConcepts:
 		if m.state == viewObservations {
-			return move + "   Enter show   n new   e edit   u unlink   d delete   ←→ o c r p N tabs   S search   q back"
+			return move + "   Enter show   n new   e edit   u unlink   d delete   i ingest   ←→ o c r p N tabs   S search   q back"
 		}
-		return move + "   n new   e rename   u unlink   d delete   ←→ o c r p N tabs   S search   q back"
+		return move + "   n new   e rename   u unlink   d delete   i ingest   ←→ o c r p N tabs   S search   q back"
 	case viewSearch:
 		return move + "   Enter show   S search   q back"
 	}
-	return move + "   Enter open   n new   s status   e describe   r rename   d delete   S search   q back"
+	return move + "   Enter open   n new   s status   e describe   r rename   d delete   I ingest all   S search   q back"
 }
 
 // menuRows renders a menu's rows: the cursor, the label, what it does, and for a
@@ -1673,18 +1726,22 @@ func (m *tuiModel) screenBody() (string, []string) {
 	case viewReviewQueue:
 		return m.queueList.Title, m.filteredLines(viewReviewQueue)
 	case viewObservations:
-		return m.projectTitle(), append(m.tabStrip(), m.filteredLines(viewObservations)...)
+		return m.projectTitle(), append(append(m.tabStrip(), staleLines(m.projectWaiting())...), m.filteredLines(viewObservations)...)
 	case viewConcepts:
-		return m.projectTitle(), append(m.tabStrip(), m.filteredLines(viewConcepts)...)
+		return m.projectTitle(), append(append(m.tabStrip(), staleLines(m.projectWaiting())...), m.filteredLines(viewConcepts)...)
 	case viewRecords:
-		return m.projectTitle(), append(m.tabStrip(), m.filteredLines(viewRecords)...)
+		return m.projectTitle(), append(append(m.tabStrip(), staleLines(m.recordStale)...), m.filteredLines(viewRecords)...)
 	case viewSearch:
 		if len(m.searchList.Items()) == 0 && m.filterOf(viewSearch) == nil {
 			return m.searchList.Title, []string{"no results"}
 		}
 		return m.searchList.Title, m.filteredLines(viewSearch)
 	}
-	return "Projects", m.filteredLines(viewProjects)
+	var above []string
+	if m.workspacePending > 0 {
+		above = []string{fmt.Sprintf("%d on disk not yet ingested or changed since — I ingests the workspace", m.workspacePending)}
+	}
+	return "Projects", append(above, m.filteredLines(viewProjects)...)
 }
 
 // header names the workspace on the top menu: its directory, its database and
@@ -1716,15 +1773,15 @@ func (m *tuiModel) projectTitle() string {
 func (m *tuiModel) tabStrip() []string {
 	type tab struct {
 		full, short string
-		count       int
+		count, new  int
 		state       viewState
 	}
 	tabs := []tab{
-		{"Observations", "Obs", m.totalRows(viewObservations), viewObservations},
-		{"Concepts", "Con", m.totalRows(viewConcepts), viewConcepts},
-		{"Records", "Rec", m.totalRows(viewRecords), viewRecords},
-		{"Plans", "Plans", m.totalRows(viewPlans), viewPlans},
-		{"Notes", "Notes", m.totalRows(viewNotes), viewNotes},
+		{"Observations", "Obs", m.totalRows(viewObservations), 0, viewObservations},
+		{"Concepts", "Con", m.totalRows(viewConcepts), m.conceptStale, viewConcepts},
+		{"Records", "Rec", m.totalRows(viewRecords), m.recordStale, viewRecords},
+		{"Plans", "Plans", m.totalRows(viewPlans), m.planStale, viewPlans},
+		{"Notes", "Notes", m.totalRows(viewNotes), m.noteStale, viewNotes},
 	}
 	build := func(sep string, short bool) (string, string) {
 		strip, rule := "  ", "  "
@@ -1738,6 +1795,9 @@ func (m *tuiModel) tabStrip() []string {
 				name = t.short
 			}
 			label := fmt.Sprintf("%s (%d)", name, t.count)
+			if t.new > 0 {
+				label = fmt.Sprintf("%s (%d +%d)", name, t.count, t.new)
+			}
 			strip += label
 			if t.state == m.state {
 				rule += strings.Repeat("━", lipgloss.Width(label))

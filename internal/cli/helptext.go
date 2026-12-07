@@ -125,7 +125,12 @@ you as you type (Enter keeps the filter, Esc clears it); S searches, with the
 scope of the screen you are on (a project's tabs search that project, a Browse list
 its kind: concepts, documents or sources); o, c, r, p and N switch
 a project's tabs (observations, concepts, records, plans, notes), and Tab or
-Right and Shift+Tab or Left step to the next or previous one. q goes back to the screen above (the project list to the
+Right and Shift+Tab or Left step to the next or previous one. i
+on any of those tabs ingests the project, as {app_name} ingest NAME does, and I on the
+project list ingests the workspace. What is on disk and not yet ingested is marked
+on the project list (name (+3)) and on the tabs (Records (12 +2)), with a line
+above the list. Observations are not read from files, and a new concept is counted
+only when a record would create it. q goes back to the screen above (the project list to the
 Projects menu, a group menu to the top menu) and quits at the top menu. Esc
 cancels something in progress, such as a search being typed, and does nothing
 otherwise, so it never closes a screen. Ctrl-C quits from anywhere. A line at
