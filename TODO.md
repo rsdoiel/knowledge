@@ -1517,6 +1517,16 @@ stale duplicates once that was noticed.
 
 ## GitHub
 
+- [ ] issue #7 PLans are showing up in the plans list
+      I've noticed this before but it is still present in the
+      kb 0.0.34, when looking at a project's view, the Plan
+      will always list zero even through there is a plan document
+      being used by the language model system.
+      Example, "The plan (plans/20261211-v009-bookmark-import-export-plan.md) has four phases" in my CMarkBrowser project doesn't show up
+      in the Plan's in the project view. This limits my ability to
+      actual review plans that aren't a PL record.
+  
+  https://github.com/scripting/BonBon/issues/49
 - [ ] issue #6 edit does save the edited results
       When I used the edit option to edit a decision in my knowledge
       base for a project the changes didn't make it back into
