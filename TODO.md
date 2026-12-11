@@ -1517,6 +1517,12 @@ stale duplicates once that was noticed.
 
 ## GitHub
 
+- [ ] issue #6 edit does save the edited results
+      When I used the edit option to edit a decision in my knowledge
+      base for a project the changes didn't make it back into
+      the agents directory tree and my edits were lost.
+      I was using kb 0.0.34 abf3eea
+
 - [ ] issue #3 semantic experimental module is problematic
       I like the idea of the semantic module but it makes knowledge cgo dependent. I haven't actually used the feature much so far so I think it might be time to document the experiment then remove it so there is a better release process.
 - [ ] issue #4 Integrate a Markdown search engine
