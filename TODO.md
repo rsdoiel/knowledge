@@ -1517,6 +1517,13 @@ stale duplicates once that was noticed.
 
 ## GitHub
 
+- [ ] issue #8 project verb should accept project name
+      When I used `kb project` I should be able to also
+      express the project I want to work on, example
+      `kb project cmarkbrowser` would open the project
+      view for the cmarkbrowser project. As of kb 0.0.34
+      that doesn't work. I think we forgot to implement that.
+
 - [ ] issue #7 PLans are showing up in the plans list
       I've noticed this before but it is still present in the
       kb 0.0.34, when looking at a project's view, the Plan
