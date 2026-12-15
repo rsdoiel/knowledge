@@ -73,6 +73,8 @@ func deepLink(rest []string, forced, terminal bool) (start tuiStart, open bool, 
 		return tuiStart{state: viewRecordScope, all: true}, true, nil
 	case len(rest) == 2 && rest[0] == "project" && rest[1] == "show":
 		return tuiStart{state: viewProjects}, true, nil
+	case len(rest) == 2 && rest[0] == "project" && !projectSubcommands[rest[1]] && !strings.HasPrefix(rest[1], "-"):
+		return tuiStart{state: viewProjects, project: rest[1]}, true, nil
 	}
 	return start, false, nil
 }

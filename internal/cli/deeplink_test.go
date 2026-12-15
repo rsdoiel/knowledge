@@ -340,3 +340,32 @@ func TestBinary_NothingOpensWithoutATerminal(t *testing.T) {
 		}
 	}
 }
+
+// kb project NAME opens that project's view on a terminal (GitHub issue #8).
+func TestDeepLink_ProjectNameOpensTheProjectOnATerminal(t *testing.T) {
+	got := capture(t)
+	inWorkspace(t)
+	if code, _, errOut := runMain(t, "project", "clasm"); code != 0 || !got.called || got.start.project != "clasm" {
+		t.Errorf("exit %d (%s), called %v, start %+v; want the clasm project view", code, errOut, got.called, got.start)
+	}
+}
+
+// Without a terminal the same line prints the project, as project show does.
+func TestDeepLink_ProjectNameWithoutATerminalShowsIt(t *testing.T) {
+	got := capture(t)
+	noTerminal(t)
+	inWorkspace(t)
+	code, out, errOut := runMain(t, "project", "clasm")
+	if code != 0 || got.called || !strings.Contains(out, "clasm") {
+		t.Errorf("exit %d (%s), called %v, out %q; want project show output", code, errOut, got.called, out)
+	}
+}
+
+func TestDeepLink_UnknownProjectNameIsNotFound(t *testing.T) {
+	capture(t)
+	noTerminal(t)
+	inWorkspace(t)
+	if code, _, errOut := runMain(t, "project", "nosuch"); code == 0 || !strings.Contains(errOut, "nosuch") {
+		t.Errorf("exit %d, stderr %q; want a failure naming nosuch", code, errOut)
+	}
+}

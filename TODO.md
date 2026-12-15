@@ -1517,7 +1517,7 @@ stale duplicates once that was noticed.
 
 ## GitHub
 
-- [ ] issue #8 project verb should accept project name
+- [x] issue #8 project verb should accept project name *Done 2026-12-15, unreleased: `kb project NAME` opens that project on a terminal and acts as `project show NAME` off one. A word after `project` that is not a verb is now a name, so `kb project typo` is not found (exit 1), not a usage error; `-word` stays a usage error.*
       When I used `kb project` I should be able to also
       express the project I want to work on, example
       `kb project cmarkbrowser` would open the project

@@ -342,3 +342,22 @@ func TestTUIModel_RecordsViewRendersAndGoesBack(t *testing.T) {
 		t.Errorf("q from the records view: state %v, quit %v; want back to the projects", m.state, isQuit(cmd))
 	}
 }
+
+func TestTUIModel_StartAtProjectOpensItsView(t *testing.T) {
+	kb := openTestKB(t)
+	pid, _ := kb.AddProject("alpha", "first")
+	kb.AddProject("beta", "second")
+	if _, err := kb.AddObservation(pid, "note", "body"); err != nil {
+		t.Fatal(err)
+	}
+	m, err := newTUIModelAt(kb, nil, tuiStart{state: viewProjects, project: "alpha"})
+	if err != nil {
+		t.Fatalf("newTUIModelAt: %v", err)
+	}
+	if m.state != viewObservations || m.selectedProject == nil || m.selectedProject.Name != "alpha" {
+		t.Fatalf("state %v, project %+v; want alpha's observations", m.state, m.selectedProject)
+	}
+	if _, err := newTUIModelAt(kb, nil, tuiStart{state: viewProjects, project: "nosuch"}); err == nil {
+		t.Error("an unknown project should be an error")
+	}
+}

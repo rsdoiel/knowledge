@@ -816,6 +816,8 @@ author: R. S. Doiel
 
 {app_name} project show NAME
 
+{app_name} project NAME
+
 {app_name} project concepts NAME
 
 {app_name} project set-status NAME STATUS

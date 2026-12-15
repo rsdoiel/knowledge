@@ -19,6 +19,8 @@ kb project list
 
 kb project show NAME
 
+kb project NAME
+
 kb project concepts NAME
 
 kb project set-status NAME STATUS

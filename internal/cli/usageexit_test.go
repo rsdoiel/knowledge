@@ -38,7 +38,7 @@ func TestMainRun_UsageErrorsExitTwo(t *testing.T) {
 			{"document", "review"}, {"document", "tag"}, {"merge"}, {"index"}, {"ingest"},
 		},
 		"unknown subverb": {
-			{"project", "bogus"}, {"observation", "bogus"}, {"concept", "bogus"},
+			{"project", "-bogus"}, {"observation", "bogus"}, {"concept", "bogus"},
 			{"link", "bogus"}, {"source", "bogus"}, {"record", "bogus"},
 			{"document", "bogus"}, {"document", "review", "bogus"},
 		},

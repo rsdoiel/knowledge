@@ -52,13 +52,14 @@ const (
 // tuiStart says where the TUI opens: the top menu by default, or deep in the
 // tree for a deep link.
 type tuiStart struct {
-	state  viewState
-	group  string
-	status string // for the Records screen: "" to browse, "proposed" for pending
-	all    bool   // for the Records screen: every scope
-	term   string // for search results: the term, which is run at once
-	ref    string // for the Records screen: the record the cursor starts on
-	prompt string // for the search prompt: the scope it opens on, such as "harvey/records"
+	state   viewState
+	group   string
+	status  string // for the Records screen: "" to browse, "proposed" for pending
+	all     bool   // for the Records screen: every scope
+	term    string // for search results: the term, which is run at once
+	ref     string // for the Records screen: the record the cursor starts on
+	prompt  string // for the search prompt: the scope it opens on, such as "harvey/records"
+	project string // for the project list: the project whose view opens at once
 }
 
 // projectItem, observationItem, conceptItem, and searchResultItem each
@@ -266,6 +267,19 @@ func newTUIModelAt(kb *knowledge.KnowledgeBase, dl *DebugLog, start tuiStart) (*
 		m.refreshPending()
 	}
 	// A deep link opens in the middle of the tree.
+	if start.project != "" {
+		p, err := kb.ProjectByName(start.project)
+		if err != nil {
+			return nil, err
+		}
+		if p == nil {
+			return nil, notFoundf("project %q not found", start.project)
+		}
+		if err := m.openProject(*p); err != nil {
+			return nil, err
+		}
+		return m, nil
+	}
 	switch start.state {
 	case viewRecordScope:
 		m.scopeStatus, m.scopeAll = start.status, start.all
@@ -967,24 +981,29 @@ func (m *tuiModel) updateProjects(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.changeSelected("rename")
 	case "enter":
 		if item, ok := m.projectList.SelectedItem().(projectItem); ok {
-			p := item.p
-			m.selectedProject = &p
-			// All three tabs are loaded at once, so the counts in the strip are
-			// true before any of them is visited.
-			for _, load := range []func() error{m.loadObservations, m.loadConcepts, m.loadRecords, m.loadPlans, m.loadNotes} {
-				if err := load(); err != nil {
-					m.setErr(err)
-					return m, nil
-				}
+			if err := m.openProject(item.p); err != nil {
+				m.setErr(err)
 			}
-			m.sizeSharedTabs()
-			m.setState(viewObservations)
 		}
 		return m, nil
 	}
 	var cmd tea.Cmd
 	m.projectList, cmd = m.projectList.Update(msg)
 	return m, cmd
+}
+
+// openProject makes p the selected project and opens its first tab. Every tab is
+// loaded at once, so the counts in the strip are true before any is visited.
+func (m *tuiModel) openProject(p knowledge.Project) error {
+	m.selectedProject = &p
+	for _, load := range []func() error{m.loadObservations, m.loadConcepts, m.loadRecords, m.loadPlans, m.loadNotes} {
+		if err := load(); err != nil {
+			return err
+		}
+	}
+	m.sizeSharedTabs()
+	m.setState(viewObservations)
+	return nil
 }
 
 // projectTabOrder is a project's tabs, left to right as the strip draws them.

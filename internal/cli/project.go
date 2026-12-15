@@ -40,8 +40,19 @@ func cmdProject(kb *knowledge.KnowledgeBase, dl *DebugLog, jsonOut bool, args []
 	case "delete":
 		return cmdProjectDelete(kb, dl, jsonOut, rest, out)
 	default:
+		if len(rest) == 0 && !strings.HasPrefix(sub, "-") {
+			// kb project NAME is project show NAME when there is no terminal.
+			return cmdProjectShow(kb, dl, jsonOut, args, out)
+		}
 		return usageErrorf("unknown project subcommand %q", sub)
 	}
+}
+
+// projectSubcommands are the words kb project takes as verbs; any other single
+// word after project is a project name.
+var projectSubcommands = map[string]bool{
+	"add": true, "list": true, "show": true, "concepts": true, "set-status": true,
+	"set-description": true, "rename": true, "delete": true,
 }
 
 func cmdProjectAdd(kb *knowledge.KnowledgeBase, dl *DebugLog, jsonOut bool, args []string, out io.Writer) error {

@@ -194,7 +194,7 @@ var usageVerbCases = []verbCase{
 	{name: "record new unknown kind", args: []string{"record", "new", "--workspace", "--title", "T", "--trigger", "design", "--kind", "bogus", "--dir", "d"}},
 	{name: "index --all with --stdout", args: []string{"index", "--all", "--stdout", "."}},
 	{name: "index --check with --stdout", args: []string{"index", "--check", "--stdout", "."}},
-	{name: "unknown subverb", args: []string{"project", "bogus"}},
+	{name: "unknown subverb", args: []string{"project", "-bogus"}},
 	{name: "malformed id", args: []string{"observation", "show", "abc"}},
 	{name: "unknown --accept-keywords value", files: map[string]string{"doc.md": "# T\n\nbody\n"}, args: []string{"document", "frontmatter", "doc.md", "--accept-keywords", "zzznotaconcept"}},
 	{name: "negative concept suggest limit", args: []string{"concept", "suggest", "--limit", "-1"}},
