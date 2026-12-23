@@ -3,6 +3,7 @@
 
 ## Requested features
 
+- [ ] A "Q", capital Q, quits the program completely
 - [ ] **Offer gomlx/compute the author's Pi 5 and Apple Silicon Mac for arm64 NEON SIMD benchmarks.** In the #44 thread the
   maintainer (Jan Pfeifer) said the missing optimisation for the Pi's Cortex-A76 is arm64 NEON SIMD (it would also help Apple
   users), that scheduling has little left to give, and that they have no Pi or Mac to develop or benchmark on. 77% of our embed
