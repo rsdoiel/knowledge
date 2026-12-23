@@ -14,7 +14,7 @@ version: 0.0.34
 license_url: https://www.gnu.org/licenses/agpl-3.0.txt
 
 programming_language:
-  - Go >= 1.27.4
+  - Go >= 1.27.5
 
 keywords:
   - SQLite3
@@ -60,16 +60,16 @@ A standalone SQLite3-backed knowledge base for tracking projects, observations, 
 
 ## Programming languages
 
-- Go >= 1.27.4
+- Go >= 1.27.5
 
 
 
 
 ## Software Requirements
 
-- Go >= 1.27.4
+- Go >= 1.27.5
 - gopkg.in/yaml.v3 >= 3.0.1
-- github.com/rsdoiel/fountain >= 1.0.5
+- github.com/rsdoiel/fountain >= 1.0.6
 - git >= 2.0 (runtime, for kb document frontmatter's provenance detection)
 
 

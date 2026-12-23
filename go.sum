@@ -60,8 +60,8 @@ github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec h1:W09IVJc94
 github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec/go.mod h1:qqbHyh8v60DhA7CoWK5oRCqLrMHRGoxYCSS9EjAz6Eo=
 github.com/rivo/uniseg v0.4.8-0.20261110175422-3a370411ca06 h1:e3d0GqpC//2tTV8c43tVSNmUS/NaR0JUXyqigUuc6Co=
 github.com/rivo/uniseg v0.4.8-0.20261110175422-3a370411ca06/go.mod h1:f2N4/YqLrDrVp5TT4AefKt4trMkR5vN6+yaqpJBUerQ=
-github.com/rsdoiel/fountain v1.0.5 h1:vkCkaYB+fl2+aH+JzdlXm63cFHa+GbtlvzcHaja9oPU=
-github.com/rsdoiel/fountain v1.0.5/go.mod h1:qkYUtDgmynNKV2VBbeLOBurXM7JfnqRuZ3rqTW9jScA=
+github.com/rsdoiel/fountain v1.0.6 h1:uJISa/cILdX22XgQbbCTRTBBM6MjWizwkVNHcDTs/Jw=
+github.com/rsdoiel/fountain v1.0.6/go.mod h1:1YNGvrLm9KD6GaogXsoKWdB7Dl9cO8CmT61wkErId4I=
 github.com/sahilm/fuzzy v0.1.3 h1:juByESSS32nVD81vr6tHmKmA/8zde7gE+x5CLxrzXPU=
 github.com/sahilm/fuzzy v0.1.3/go.mod h1:au6//VbVSqu6DFrkL2CfjlJ5iURpNCPeE+1GwY3XsT8=
 github.com/xo/terminfo v1.3.1 h1:4ZwPCuu4PEFw0PkNp3Hv/x3gqvgLCzYhurszsj101cM=
