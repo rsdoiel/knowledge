@@ -80,13 +80,13 @@ kb document ingest notes/2026-09-29-worklog.md --project harvey
 
 ## Release Notes
 
-- version: 0.0.34
+- version: 0.0.35
 - status: active
-- released: 2026-12-07
+- released: 2026-12-24
 
-`kb ingest` takes a project name or `workspace` (`kb ingest harvey`, `kb ingest workspace`) and reads that part of the `agents/` tree, notes included. The interface marks what is not yet ingested, `i` ingests a project and `I` the workspace, Tab and the arrows step through a project's tabs, and projects are listed alphabetically. Requires fountain 1.0.5.
+`kb search /text QUESTION` searches the text of the Markdown and Fountain files under `agents/`, ingested or not, one section at a time. `Q` quits the interface from any screen, the Plans tab also lists plans and designs that are not records, `kb project NAME` opens that project, and edits and summaries that are not applied are saved to a file instead of lost. Requires fountain 1.0.6 and Go 1.27.5.
 
-Upgrading: `kb ingest` reads only the workspace's `agents/` directory, and a directory outside it is exit 2. Semantic search is removed (`kb search -semantic` and `-hybrid`, `kb embed`, `kb model`, the nested `semantic` module); it continues as the separate `semantic` experiment, and plain `kb search` is unchanged. See [CHANGES.md](CHANGES.md).
+Upgrading: `kb ingest` takes `workspace` or a project's name, not a directory (a path is exit 2), and no longer reads `agents/tmp`. Run `kb ingest workspace` once to fill the text index. See [CHANGES.md](CHANGES.md).
 
 v0.0.33 (2026-11-29): The interface is a place to author as well as review. `e` edits a proposed record, a plan or a note in `$VISUAL` or `$EDITOR` on a draft copy, checks it, shows a diff and writes it only on `y`; a change made to the file meanwhile is never overwritten. `u` and `l` choose the other record from a filterable list instead of a typed reference, and offer a partial supersession and removing a link. A project has Plans and Notes tabs that count the files on disk that are not yet ingested, and `i` ingests them. `release.bash` offers to publish the draft release with `gh` and carries on to tag the nested semantic module.
 

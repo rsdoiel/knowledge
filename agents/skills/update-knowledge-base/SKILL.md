@@ -19,7 +19,7 @@ compatibility: claude-code, harvey
 metadata:
   author: R. S. Doiel
   version: 0.11.0
-  kb_version: 0.0.34
+  kb_version: 0.0.35
 variables:
   DB_PATH:
     type: string
@@ -126,6 +126,9 @@ rejects the forms below, and some of them would fail without a word under a
 - **v0.0.34 (needed only for `kb ingest NAME` and `workspace`; the minimum for everything else stays 0.0.19):** `kb ingest`
   takes a project name or `workspace`, which also ingest `notes/` as documents; a directory argument reads records only, and a
   directory outside `agents/` exits 2. Semantic search (`kb search -semantic`, `kb model`, `kb embed`) is gone.
+- **v0.0.35 (needed only for `kb search /text`; the minimum for everything else stays 0.0.19):** `kb ingest` takes only
+  `workspace` or a project's name, and a path exits 2. `kb search /text QUESTION` searches the text of the files under
+  `agents/`; its hits are labelled `[unreviewed excerpt]`, so treat them as unreviewed.
 
 ---
 

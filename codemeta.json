@@ -12,8 +12,8 @@
     }
   ],
   "dateCreated": "2026-07-27",
-  "dateModified": "2026-12-07",
-  "datePublished": "2026-12-07",
+  "dateModified": "2026-12-24",
+  "datePublished": "2026-12-24",
   "description": "A standalone SQLite3-backed knowledge base for tracking projects, observations, concepts, decision records, and narrative documents across independent experiments in the rsdoiel/Laboratory workspace. Extracted from the harvey terminal agent's knowledge.go, this module provides a typed CRUD API (Open, AddProject, AddObservationWithSource, AddConceptWithIdentifier, Search, and related methods) plus UUID-based row identity and a SQL/ATTACH-based cross-machine merge tool, so other experiments and language-model harnesses can read and write structured observations directly instead of raw sqlite3 CLI inserts. Ships cmd/kb, a single \"kb VERB ARGS\" binary (matching the git/go command model) covering the full API with both human-readable and --json output, a merge verb for reconciling two databases that drifted independently, and a read-only interactive TUI browser for exploring projects, observations, and concepts. It also indexes Decision Records -- episode-scoped Markdown files with YAML frontmatter, kept in a project's decisions/ directory -- as first-class rows, so the reasoning behind a decision is retrievable rather than living only in files the knowledge base never reads. Inline [[wikilink]] tagging and frontmatter tags/keywords resolve to concepts at ingest time (records and documents alike), an embedder-free RecallByConceptNames/MatchConceptNames pair gives small/CPU-only models a cheap concept-based retrieval path ahead of any vector RAG, and a documents/document_sections schema ingests narratives and articles (Markdown, Fountain, plain text) at graduated abstraction levels -- a document-level gist plus per-section summaries, each going through an explicit human review step before being trusted as searchable content.",
   "keywords": [
     "SQLite3",
@@ -48,10 +48,10 @@
     "Pandoc >= 3.9",
     "GNU Make >= 3"
   ],
-  "version": "0.0.34",
+  "version": "0.0.35",
   "developmentStatus": "active",
   "issueTracker": "https://github.com/rsdoiel/knowledge/issues",
-  "releaseNotes": "Prerelease. kb ingest takes a project name or workspace and reads that part of the agents tree, notes included; the interface marks what is not yet ingested, i ingests a project and I the workspace, and Tab and the arrows step through a project's tabs. Projects are listed alphabetically. Breaking: kb ingest reads only the workspace's agents directory (a directory outside it is exit 2), and semantic search is removed (kb search -semantic and -hybrid, kb embed, kb model, and the nested semantic module), continuing as the separate semantic experiment. Plain kb search is unchanged. Requires fountain 1.0.5. Documents are still found by title, description and headings, not by section text.",
+  "releaseNotes": "Prerelease. kb search /text searches the text of the Markdown and Fountain files under agents/, ingested or not, one section at a time. Q quits the interface from any screen, the Plans tab also lists plans and designs that are not records, and kb project NAME opens that project. Edits and summaries that are not applied are saved to a file instead of lost. Breaking: kb ingest takes workspace or a project's name, not a directory (a path is exit 2), and no longer reads agents/tmp. After upgrading run kb ingest workspace once to fill the text index. Requires fountain 1.0.6 and Go 1.27.5.",
   "copyrightYear": 2026,
   "copyrightHolder": "R. S. Doiel"
 }

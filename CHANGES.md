@@ -3,7 +3,7 @@
 Reconstructed for v0.0.1 through v0.0.3 from each tag's `codemeta.json`
 release notes; maintained going forward.
 
-## Unreleased
+## v0.0.35 — 2026-12-24
 
 ### Changed
 
@@ -34,6 +34,11 @@ release notes; maintained going forward.
   not overwritten. The "no changes" message names the wait flag a GUI editor needs.
 - **A summary you wrote and did not approve is no longer lost.** Leaving it, quitting, a failed editor and a second edit
   left unchanged now save it beside the document as `NAME.section-ID.edited`.
+
+### Upgrading
+
+- Change any script or note that passes `kb ingest` a directory to a project's name or `workspace`.
+- Run `kb ingest workspace` once to fill the text index.
 
 ## v0.0.34 — 2026-12-07
 
