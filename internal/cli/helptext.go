@@ -258,8 +258,9 @@ below a line that begins "# ---- source text", for reference, which that line an
 everything under it leaves out; in the text area the section's text is shown under
 the box. An empty or unchanged text is refused. Then it is shown above its source,
 the whole summary in a pane that scrolls (Tab moves j and k between the summary and
-the source), and y saves it as written by a person and promotes it; e writes it again; n, q and Esc leave with nothing done, and what
-was approved earlier stays. A section that already has a draft starts at the second
+the source), and y saves it as written by a person and promotes it; e writes it again; n, q and Esc leave the section unchanged, and what
+was approved earlier stays. A summary you wrote and did not approve is saved beside
+the document as NAME.section-ID.edited. A section that already has a draft starts at the second
 step, so a draft is read beside its source before it is promoted, and promoted as it
 is keeps its author. A gist is written from the document's sections in order. The
 promote is a person's act at a terminal (DR-0070), which being here meets.
