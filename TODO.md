@@ -130,8 +130,9 @@
 - [ ] issue #4 Integrate a Markdown search engine
       I've created a Markdown search module, CMarkFind, and since the corpus of the agents tree structure is largely Markdown documents it makes sense for that to be indexed and search able. I also think it makes sense to be able to at external references the the knowledge base discoverable through search (thinking of this as an indirect memory).  The knowledge base is about curating information so integrating this makes sense.
 
-  Design it with the document search follow-ups below. It also decides whether plain `kb search` widens to any word
-  when the typed query finds little (only the removed hybrid search did that).
+  *2026-12-24:* text search is to be `kb`'s own, over every Markdown file under `agents/` (DR-0106, proposed, amending
+  DR-0093); build it once accepted. Still to decide: indexing the pages the sources link to, for which CMarkFind is the
+  candidate. Design it with the document search follow-ups below.
 
 ## Next release
 
