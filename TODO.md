@@ -4,14 +4,6 @@
 ## Requested features
 
 - [ ] A "Q", capital Q, quits the program completely. *Built 2026-12-24, unreleased.*
-- [ ] **Offer gomlx/compute the author's Pi 5 and Apple Silicon Mac for arm64 NEON SIMD benchmarks.** In the #44 thread the
-  maintainer (Jan Pfeifer) said the missing optimisation for the Pi's Cortex-A76 is arm64 NEON SIMD (it would also help Apple
-  users), that scheduling has little left to give, and that they have no Pi or Mac to develop or benchmark on. 77% of our embed
-  CPU time is the portable matmul kernel (kb observation 524). The author can run benchmarks on `harvey.local` (Pi 5) and
-  `macmini-rd.local` (arm64 Mac) once such a kernel exists; the offer goes in the #44 thread or a new gomlx/compute issue, which
-  the author files. The work is upstream; nothing to build here. Added 2026-10-30. *2026-11-09:* not pursued unless the
-  benchmark rerun shows a problem. *2026-12-24:* semantic search left `kb` in v0.0.34, so this belongs to the
-  `semantic` experiment; its `TODO.md` does not have it yet. Remove it here once it is moved or dropped.
 - [ ] **Say whether a piece of knowledge is fact, fiction or speculation.** *Nice to have; may move to a later release (decided 2026-11-09).* Added 2026-11-01 at the author's request; no
   design yet. The knowledge base will hold non-fiction, fiction and hypothetical or speculative material side by side,
   and today nothing tells them apart: an observation, concept or source reads as a claim about the world. A story's
