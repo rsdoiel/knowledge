@@ -472,7 +472,7 @@ func resolveRecordScoped(kb *knowledge.KnowledgeBase, arg string, f recordFlags,
 		}
 		if errors.Is(err, knowledge.ErrNotFound) {
 			if rel, ok := recordFileOnDisk(recordRoot(kb, f), ref, filepath.Base(recordRoot(kb, f))); ok {
-				return nil, notFoundf("%s is on disk (%s) but not ingested; run kb ingest %s", ref, rel, filepath.Dir(rel))
+				return nil, notFoundf("%s is on disk (%s) but not ingested; run kb ingest %s", ref, rel, ingestArgFor(rel))
 			}
 		}
 		return nil, err
@@ -492,7 +492,7 @@ func resolveRecordScoped(kb *knowledge.KnowledgeBase, arg string, f recordFlags,
 // file reported the same "no record" as one that does not exist. It returns the
 // file's path relative to root. Only the tier's own decisions directory is
 // searched (agents/decisions, or agents/projects/NAME/decisions); a file
-// elsewhere is found by `kb ingest PATH`, not by guessing.
+// elsewhere is found by `kb ingest`, not by guessing.
 func recordFileOnDisk(root string, ref knowledge.Ref, workspaceName string) (string, bool) {
 	if ref.Scope == "" || ref.ID == "" || !isProjectDirName(ref.Scope) {
 		return "", false
@@ -1166,4 +1166,14 @@ func recordRelatesTo(kb *knowledge.KnowledgeBase, jsonOut bool, f recordFlags, o
 		fmt.Fprintln(out, n)
 	}
 	return nil
+}
+
+// ingestArgFor is the argument of kb ingest that reads the file at rel, a path
+// relative to the workspace root: its project's name, or "workspace".
+func ingestArgFor(rel string) string {
+	parts := strings.Split(filepath.ToSlash(rel), "/")
+	if len(parts) > 3 && parts[0] == "agents" && parts[1] == "projects" {
+		return parts[2]
+	}
+	return "workspace"
 }

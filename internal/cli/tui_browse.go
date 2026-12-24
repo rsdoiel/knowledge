@@ -187,6 +187,11 @@ func (m *tuiModel) updateBrowse(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 func (m *tuiModel) showSearchResult(r knowledge.KBSearchResult) (tea.Model, tea.Cmd) {
 	var args []string
 	switch r.SourceType {
+	case "text":
+		// Read only: the note editor would let a record's status be changed.
+		next, cmd := m.readNote(knowledge.Document{Path: r.Label})
+		m.reviewNote = nil
+		return next, cmd
 	case "observation":
 		args = []string{"observation", "show", strconv.FormatInt(r.SourceID, 10)}
 	case "concept":

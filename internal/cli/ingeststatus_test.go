@@ -167,7 +167,7 @@ func TestIngestStatus_TextLinesAndTheCap(t *testing.T) {
 		testRecord{ID: fmt.Sprintf("%04d", i), Project: "clasm", Status: "accepted"}.write(t, dir)
 	}
 	var sb strings.Builder
-	if err := cmdIngest(kb, nil, false, []string{dir}, &sb); err != nil {
+	if err := ingestCmd(kb, nil, false, []string{dir}, &sb); err != nil {
 		t.Fatalf("cmdIngest: %v", err)
 	}
 	out := sb.String()
@@ -198,7 +198,7 @@ func TestIngestStatus_EditedLineWording(t *testing.T) {
 	ingestJSON(t, kb, dir)
 	testRecord{ID: "0012", Project: "clasm", Status: "accepted"}.write(t, dir)
 	var sb strings.Builder
-	if err := cmdIngest(kb, nil, false, []string{dir}, &sb); err != nil {
+	if err := ingestCmd(kb, nil, false, []string{dir}, &sb); err != nil {
 		t.Fatalf("cmdIngest: %v", err)
 	}
 	if want := "status: clasm/DR-0012 proposed -> accepted (edited in file)"; !strings.Contains(sb.String(), want) {

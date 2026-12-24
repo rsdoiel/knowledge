@@ -138,7 +138,7 @@ func TestMainRun_VerbFlagsReachTheVerb(t *testing.T) {
 	t.Chdir(dir)
 
 	var out, errOut bytes.Buffer
-	if code := mainRun([]string{"--db", "agents/kb.db", "ingest", "agents/clasm/decisions", "--dry-run"}, &out, &errOut); code != 0 {
+	if code := mainRun([]string{"--db", "agents/kb.db", "ingest", "workspace", "--dry-run"}, &out, &errOut); code != 0 {
 		t.Fatalf("exit %d: %s", code, errOut.String())
 	}
 	if !strings.Contains(out.String(), "dry run") {

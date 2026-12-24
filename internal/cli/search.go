@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	knowledge "github.com/rsdoiel/knowledge"
@@ -141,6 +142,10 @@ type scopedHit struct {
 	Sources   []jsonSource  `json:"sources"`
 	Material  *jsonMaterial `json:"material,omitempty"`
 	Retracted bool          `json:"retracted"`
+
+	// The label on a text hit: verbatim file text, not reviewed.
+	Trust             string `json:"trust,omitempty"`
+	UnreviewedExcerpt string `json:"unreviewed_excerpt,omitempty"`
 }
 
 // searchScoped runs a scoped search and prints it grouped by kind with counts.
@@ -152,12 +157,20 @@ func searchScoped(kb *knowledge.KnowledgeBase, dl *DebugLog, jsonOut bool, scope
 		return err
 	}
 	if res.Total == 0 {
+		if slices.Contains(scope.Kinds, "text") {
+			if empty, err := kb.TextIndexEmpty(); err != nil {
+				return err
+			} else if empty {
+				return negativef("no results for %q in %s: no files are indexed yet; run kb ingest workspace", term, scopeName)
+			}
+		}
 		return negativef("no results for %q in %s", term, scopeName)
 	}
 	var hits []scopedHit
 	for _, r := range res.Results {
 		h := scopedHit{Kind: r.Kind, Ref: r.Ref, Label: r.Label, Snippet: r.Snippet, Status: r.Status, Passage: r.Passage,
 			Section: r.Section, Type: r.SourceType, ID: r.SourceID, ProjectID: r.ProjectID,
+			Trust: r.Trust, UnreviewedExcerpt: r.UnreviewedExcerpt,
 			Sources: jsonSources(r.HitProvenance), Material: jsonMaterialOf(r.HitProvenance), Retracted: r.Retracted}
 		h.marker = retractionMarker(r.HitProvenance)
 		// A concept and a source span projects: the ones whose context holds
@@ -185,7 +198,7 @@ type searchPrint struct {
 }
 
 // searchTypeOf maps a result group to the source_type its hits carry.
-var searchTypeOf = map[string]string{"records": "record", "observations": "observation", "concepts": "concept", "documents": "document_summary", "sources": "source", "projects": "project"}
+var searchTypeOf = map[string]string{"records": "record", "observations": "observation", "concepts": "concept", "documents": "document_summary", "sources": "source", "projects": "project", "text": "text"}
 
 // searchHitIsOfKind says whether a hit of source type typ belongs to the result
 // group whose primary source type is want. A document is found two ways: a
@@ -252,6 +265,12 @@ func printScoped(out io.Writer, jsonOut bool, sp searchPrint, hits []scopedHit) 
 				line += "   [" + strings.Join(h.Projects, ", ") + "]"
 			}
 			line += h.marker
+			if h.UnreviewedExcerpt != "" {
+				if h.Section != "" {
+					line += " — " + h.Section
+				}
+				line += "\n    [unreviewed excerpt] " + snippetOf(h.UnreviewedExcerpt, 200)
+			}
 			fmt.Fprintln(out, line)
 			if pl := passageLine(h.Section, h.Passage); pl != "" {
 				fmt.Fprintln(out, "  "+pl)

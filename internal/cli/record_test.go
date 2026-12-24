@@ -628,7 +628,7 @@ func TestCmdRecord_ResolvesByRootNotDatabaseLocation(t *testing.T) {
 	t.Cleanup(func() { kb.Close() })
 
 	var out bytes.Buffer
-	if err := cmdIngest(kb, nil, false, []string{dir, "--root", workspace}, &out); err != nil {
+	if err := ingestCmd(kb, nil, false, []string{dir, "--root", workspace}, &out); err != nil {
 		t.Fatalf("ingest: %v", err)
 	}
 

@@ -275,7 +275,7 @@ func TestVerbs_DataIsExit65(t *testing.T) {
 // noInputVerbCases are the failures of one class, one per line, that the verbs are
 // provoked into; manpages_exitstatus_test.go reads them to check the manual pages.
 var noInputVerbCases = []verbCase{
-	{name: "ingest of a missing directory", args: []string{"ingest", "/nonexistent"}},
+	{name: "ingest of a project with no directory", setup: seedProject(), args: []string{"ingest", "nosuch"}},
 	{name: "ingest of a file", files: map[string]string{"f.txt": "x"}, args: []string{"ingest", "f.txt"}},
 	{name: "document ingest of a missing file", setup: seedProject(), args: []string{"document", "ingest", "/nonexistent.md", "--project", "P"}},
 	{name: "import of a missing file", args: []string{"import", "-in", "/nonexistent.jsonl"}},
@@ -379,7 +379,7 @@ func TestVerbs_IndexAndIngestOSRefusals(t *testing.T) {
 
 	// The case's database sits in its own temporary directory, so the workspace is
 	// that directory's parent, which every temporary directory of this test shares.
-	recs := filepath.Join(filepath.Dir(t.TempDir()), "agents", "locked")
+	recs := filepath.Join(filepath.Dir(t.TempDir()), "agents", "projects", "locked")
 	if err := os.MkdirAll(recs, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -388,7 +388,7 @@ func TestVerbs_IndexAndIngestOSRefusals(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.Chmod(locked, 0o644) })
-	runVerbCase(t, verbCase{name: "ingest of a record file it may not read", args: []string{"ingest", recs}, want: classNoPermission, bulk: true})
+	runVerbCase(t, verbCase{name: "ingest of a record file it may not read", args: []string{"ingest", "locked"}, want: classNoPermission, bulk: true})
 }
 
 // kb(1) says what 73 (cant_create) is, and the cases that look like it but are not:

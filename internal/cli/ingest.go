@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -105,6 +106,8 @@ type ingestSummary struct {
 	// Notes counts the note files read when ingest was given a project's name or
 	// "workspace".
 	Notes noteCounts `json:"notes"`
+	// Text counts the Markdown files indexed for the text search scope.
+	Text knowledge.TextIngestResult `json:"text"`
 	// StatusChanges lists the statuses that arrived through a file (DR-0068).
 	StatusChanges []statusChange `json:"status_changes,omitempty"`
 	// ConceptsCreated lists the concepts the ingest created from [[wikilinks]] and
@@ -155,9 +158,9 @@ func (ing *ingester) noteFailure(err error) {
 	}
 }
 
-/** cmdIngest implements `kb ingest NAME|workspace|DIR [--dry-run] [--root DIR]`: it
- * reads the notes of a named project (or of all, for "workspace") and walks a
- * directory tree of records, upserts each into the records table and
+/** cmdIngest implements `kb ingest workspace|NAME [--dry-run] [--root DIR]`: it
+ * reads a named project (or the whole agents tree but agents/tmp, for
+ * "workspace"): records, upserts each into the records table and
  * the full-text index, and resolves their cross-references.
  *
  * Ingest is additive. A record whose file has vanished stays in the database
@@ -192,10 +195,47 @@ func cmdIngest(kb *knowledge.KnowledgeBase, dl *DebugLog, jsonOut bool, args []s
 	if err != nil {
 		return fmt.Errorf("resolving --root %s: %w", root, err)
 	}
-	absPath, err := resolveIngestPath(absRoot, path)
+	absPath, err := resolveIngestName(absRoot, path)
 	if err != nil {
 		return err
 	}
+	return runIngestTree(kb, dl, jsonOut, path, absRoot, absPath, dryRun, out)
+}
+
+/** ingestRecords ingests the records under one directory of the agents tree and
+ * nothing else: no notes and no text index. It is what the interface uses after
+ * editing a record and to count what is waiting in design/ and plans/; the
+ * command line takes only "workspace" or a project's name.
+ *
+ * Parameters:
+ *   kb      (*knowledge.KnowledgeBase) — the open knowledge base.
+ *   jsonOut (bool)                     — emit the summary as JSON.
+ *   root    (string)                   — the workspace root.
+ *   dir     (string)                   — the directory to read.
+ *   dryRun  (bool)                     — report and write nothing.
+ *   out     (io.Writer)                — where the summary is written.
+ *
+ * Returns:
+ *   error — as cmdIngest.
+ *
+ * Example:
+ *   err := ingestRecords(kb, true, root, filepath.Join(root, "agents", "decisions"), false, &buf)
+ */
+func ingestRecords(kb *knowledge.KnowledgeBase, jsonOut bool, root, dir string, dryRun bool, out io.Writer) error {
+	absRoot, err := filepath.Abs(root)
+	if err != nil {
+		return fmt.Errorf("resolving %s: %w", root, err)
+	}
+	absDir, err := filepath.Abs(dir)
+	if err != nil {
+		return fmt.Errorf("resolving %s: %w", dir, err)
+	}
+	return runIngestTree(kb, nil, jsonOut, "", absRoot, absDir, dryRun, out)
+}
+
+// runIngestTree reads the records under absPath; name is "workspace" or a
+// project's name, which also reads notes and indexes text, or "" for neither.
+func runIngestTree(kb *knowledge.KnowledgeBase, dl *DebugLog, jsonOut bool, name, absRoot, absPath string, dryRun bool, out io.Writer) error {
 
 	ing := &ingester{
 		kb:        kb,
@@ -210,11 +250,18 @@ func cmdIngest(kb *knowledge.KnowledgeBase, dl *DebugLog, jsonOut bool, args []s
 	if err != nil {
 		return err
 	}
+	scratch := filepath.Join(absRoot, "agents", "tmp") + string(filepath.Separator)
+	files = slices.DeleteFunc(files, func(f string) bool {
+		return name != "" && strings.HasPrefix(f, scratch)
+	})
 	ing.upsertAll(files)
 	ing.resolveAll()
 	ing.reportMissing(absPath)
-	for _, project := range noteProjects(absRoot, path) {
-		ing.ingestNotes(project)
+	if name != "" {
+		for _, project := range noteProjects(absRoot, name) {
+			ing.ingestNotes(project)
+		}
+		ing.ingestText(absPath)
 	}
 
 	dl.Log("ingest", map[string]any{
@@ -246,61 +293,37 @@ func cmdIngest(kb *knowledge.KnowledgeBase, dl *DebugLog, jsonOut bool, args []s
 	return nil
 }
 
-/** resolveIngestPath turns ingest's argument into the directory to walk, which is
- * always inside the workspace's agents tree. "workspace" is the whole tree and a
- * project's name is agents/projects/NAME, wherever the command is run from; both
- * win over a directory of the same name, which is written ./NAME. Anything else
- * is a directory relative to the current one.
+/** resolveIngestName turns ingest's argument into the directory to read:
+ * "workspace" is the whole agents tree and a project's name is
+ * agents/projects/NAME, wherever the command is run from. A path is not taken.
  *
  * Parameters:
  *   root (string) — the workspace root, absolute
- *   arg  (string) — "workspace", a project name, or a directory
+ *   arg  (string) — "workspace" or a project's name
  *
  * Returns:
- *   string — the absolute directory to walk
- *   error  — no_input when there is no such directory; usage when it is outside
- *            root's agents directory
+ *   string — the absolute directory to read
+ *   error  — usage for a path; no_input when there is no such directory
  *
  * Example:
- *   dir, err := resolveIngestPath("/home/me/Lab", "harvey") // /home/me/Lab/agents/projects/harvey
+ *   dir, err := resolveIngestName("/home/me/Lab", "harvey") // /home/me/Lab/agents/projects/harvey
  */
-func resolveIngestPath(root, arg string) (string, error) {
-	agents := filepath.Join(root, "agents")
-	isDir := func(p string) bool {
-		fi, err := os.Stat(p)
-		return err == nil && fi.IsDir()
+func resolveIngestName(root, arg string) (string, error) {
+	if arg == "" || arg == "." || arg == ".." || strings.ContainsAny(arg, `/\`) {
+		return "", usageErrorf("ingest takes workspace or a project's name, not a path: %q", arg)
 	}
-	if arg == "workspace" {
-		if !isDir(agents) {
+	agents := filepath.Join(root, "agents")
+	dir := agents
+	if arg != "workspace" {
+		dir = filepath.Join(agents, "projects", arg)
+	}
+	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
+		if arg == "workspace" {
 			return "", noInputf("%s is not a directory", agents)
 		}
-		return agents, nil
+		return "", noInputf("%s is not a project: there is no directory %s", arg, dir)
 	}
-	if arg != "." && arg != ".." && !strings.ContainsAny(arg, `/\`) {
-		if dir := filepath.Join(agents, "projects", arg); isDir(dir) {
-			return dir, nil
-		}
-	}
-	abs, err := filepath.Abs(arg)
-	if err != nil {
-		return "", fmt.Errorf("resolving %s: %w", arg, err)
-	}
-	if !isDir(abs) {
-		return "", noInputf("%s is not a directory", arg)
-	}
-	// Compared with links resolved, so a link cannot lead out of the tree and a
-	// workspace reached through one still matches.
-	real := func(p string) string {
-		if r, err := filepath.EvalSymlinks(p); err == nil {
-			return r
-		}
-		return p
-	}
-	rel, err := filepath.Rel(real(agents), real(abs))
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return "", usageErrorf("ingest reads only %s; %s is outside it", agents, arg)
-	}
-	return abs, nil
+	return dir, nil
 }
 
 // parseIngestFlags pulls PATH, --root and --dry-run out of args.
@@ -313,11 +336,11 @@ func parseIngestFlags(args []string) (path, root string, dryRun bool, err error)
 	}
 	switch len(positional) {
 	case 0:
-		return "", "", false, usageErrorf("ingest requires a PATH; see kb help ingest")
+		return "", "", false, usageErrorf("ingest requires workspace or a project's name; see kb help ingest")
 	case 1:
 		return positional[0], root, dryRun, nil
 	default:
-		return "", "", false, usageErrorf("ingest takes a single PATH, got %q and %q", positional[0], positional[1])
+		return "", "", false, usageErrorf("ingest takes a single name, got %q and %q", positional[0], positional[1])
 	}
 }
 
@@ -886,6 +909,10 @@ func writeIngestText(out io.Writer, s ingestSummary) {
 	fmt.Fprintf(out, "%d supersedes, %d relates_to\n", s.Supersedes, s.RelatesTo)
 	if n := s.Notes; n != (noteCounts{}) {
 		fmt.Fprintf(out, "notes: %d added, %d updated, %d skipped, %d failed\n", n.Added, n.Updated, n.Skipped, n.Failed)
+	}
+	if t := s.Text; t.Added+t.Updated+t.Skipped+t.Removed+t.Failed > 0 {
+		fmt.Fprintf(out, "text: %d added, %d updated, %d skipped, %d removed, %d failed\n",
+			t.Added, t.Updated, t.Skipped, t.Removed, t.Failed)
 	}
 	writeStatusChanges(out, s.StatusChanges)
 	writeNewConcepts(out, s.ConceptsCreated, s.DryRun)

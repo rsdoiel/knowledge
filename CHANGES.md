@@ -5,8 +5,20 @@ release notes; maintained going forward.
 
 ## Unreleased
 
+### Changed
+
+- **Breaking: `kb ingest` takes `workspace` or a project's name, not a directory.** A path is a usage error (exit 2). Use
+  `kb ingest NAME` for a project and `kb ingest workspace` for everything, the workspace tier's decisions included.
+- **`kb ingest workspace` no longer reads `agents/tmp`**, a scratch area.
+
 ### Added
 
+- **Text search over the Markdown under `agents/`** (#4): `kb search /text QUESTION` (or `NAME/text`, `workspace/text`)
+  searches every Markdown (`.md`, `.markdown`) and Fountain (`.spmd`, `.fountain`) file, ingested or not, one section at a
+  time; `agents/tmp` is left out. A plain question matches any of its
+  content words, stemmed; FTS5 syntax runs as written. A hit names the file and section and shows an excerpt labelled
+  `[unreviewed excerpt]`. No other search includes it. `kb ingest workspace` or `kb ingest NAME` fills the index, which is
+  not exported or merged.
 - **`Q` quits the interface from any screen.** While text is being typed it is a capital Q. An edit on the diff screen is
   saved as `NAME.edited` first, as with Ctrl-C.
 - **The Plans tab lists plans and designs that are not records** (#7): the Markdown files under `design/` and `plans/`, marked

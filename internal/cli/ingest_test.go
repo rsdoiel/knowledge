@@ -120,7 +120,7 @@ func openWorkspaceKB(t *testing.T) (*knowledge.KnowledgeBase, string) {
 func runIngest(t *testing.T, kb *knowledge.KnowledgeBase, args ...string) ingestSummary {
 	t.Helper()
 	var out bytes.Buffer
-	if err := cmdIngest(kb, nil, true, args, &out); err != nil {
+	if err := ingestCmd(kb, nil, true, args, &out); err != nil {
 		t.Fatalf("cmdIngest %v: %v", args, err)
 	}
 	assertValidJSON(t, out.Bytes())
@@ -138,7 +138,7 @@ func runIngest(t *testing.T, kb *knowledge.KnowledgeBase, args ...string) ingest
 func runIngestExpectingFailure(t *testing.T, kb *knowledge.KnowledgeBase, args ...string) (ingestSummary, error) {
 	t.Helper()
 	var out bytes.Buffer
-	err := cmdIngest(kb, nil, true, args, &out)
+	err := ingestCmd(kb, nil, true, args, &out)
 	if err == nil {
 		t.Fatalf("cmdIngest %v succeeded, want it to report the failure as an error", args)
 	}
@@ -808,7 +808,7 @@ func TestCmdIngest_RecordsAreSearchable(t *testing.T) {
 func TestCmdIngest_RequiresAPath(t *testing.T) {
 	kb, _ := openWorkspaceKB(t)
 	var out bytes.Buffer
-	if err := cmdIngest(kb, nil, false, nil, &out); err == nil {
+	if err := ingestCmd(kb, nil, false, nil, &out); err == nil {
 		t.Error("expected an error when PATH is missing")
 	}
 }
@@ -838,7 +838,7 @@ func TestCmdIngest_HumanReadableOutput(t *testing.T) {
 	testRecord{ID: "0001", Project: "clasm"}.write(t, dir)
 
 	var out bytes.Buffer
-	if err := cmdIngest(kb, nil, false, []string{dir}, &out); err != nil {
+	if err := ingestCmd(kb, nil, false, []string{dir}, &out); err != nil {
 		t.Fatalf("cmdIngest: %v", err)
 	}
 	if !strings.Contains(out.String(), "added") {
@@ -1242,7 +1242,7 @@ func TestCmdIngest_RecordSourcesKeyLinksAndRederives(t *testing.T) {
 		kb.UnlinkRecordSource(recs[0].ID, l.Source.ID)
 	}
 	var out bytes.Buffer
-	if err := cmdIngest(kb, nil, true, []string{"--dry-run", proj}, &out); err != nil {
+	if err := ingestCmd(kb, nil, true, []string{"--dry-run", proj}, &out); err != nil {
 		t.Fatal(err)
 	}
 	if links, _ := kb.RecordSources(recs[0].ID); len(links) != 0 {

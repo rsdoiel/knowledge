@@ -17,8 +17,7 @@ type noteCounts struct {
 }
 
 // noteProjects names the projects whose notes an ingest of arg reads: every
-// project for "workspace", one for a project's name, none for a directory. It
-// follows resolveIngestPath's rule for what is a name.
+// project for "workspace", otherwise the one named.
 func noteProjects(root, arg string) []string {
 	projects := filepath.Join(root, "agents", "projects")
 	if arg == "workspace" {
@@ -110,5 +109,18 @@ func (ing *ingester) ingestNotes(project string) {
 		ing.summary.Missing = append(ing.summary.Missing, fmt.Sprintf(
 			"note %s is in the database but has no file at that path; "+
 				"if it was deleted, `kb document delete %d` removes the row", d.Path, d.ID))
+	}
+}
+
+// ingestText fills the text search index for what a name covers. A file that
+// cannot be read as text is a warning: the rest of the tree was indexed, and the
+// index is a convenience over the files.
+func (ing *ingester) ingestText(dir string) {
+	res, err := ing.kb.IngestText(ing.root, dir, ing.dryRun)
+	ing.summary.Text = res
+	ing.summary.Warnings = append(ing.summary.Warnings, res.Warnings...)
+	if err != nil {
+		ing.summary.Errors = append(ing.summary.Errors, err.Error())
+		ing.noteFailure(err)
 	}
 }

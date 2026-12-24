@@ -78,14 +78,14 @@ func TestIngestConcepts_TheTextSaysSo(t *testing.T) {
 	dir := root + "/agents/clasm/decisions"
 	testRecord{ID: "0001", Project: "clasm", Body: "\n[[Alpha]] [[Beta]]\n"}.write(t, dir)
 	var sb strings.Builder
-	if err := cmdIngest(kb, nil, false, []string{dir, "--dry-run"}, &sb); err != nil {
+	if err := ingestCmd(kb, nil, false, []string{dir, "--dry-run"}, &sb); err != nil {
 		t.Fatal(err)
 	}
 	if want := "concept: would create Alpha, Beta"; !strings.Contains(sb.String(), want) {
 		t.Errorf("the dry-run text lacks %q:\n%s", want, sb.String())
 	}
 	sb.Reset()
-	if err := cmdIngest(kb, nil, false, []string{dir}, &sb); err != nil {
+	if err := ingestCmd(kb, nil, false, []string{dir}, &sb); err != nil {
 		t.Fatal(err)
 	}
 	if want := "concept: created Alpha, Beta"; !strings.Contains(sb.String(), want) {

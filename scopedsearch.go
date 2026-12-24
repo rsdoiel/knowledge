@@ -3,6 +3,7 @@ package knowledge
 import (
 	"database/sql"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -10,12 +11,14 @@ import (
 /** SearchKinds is the closed vocabulary of kinds a scoped search accepts, in
  * the order a menu and completion list them (knowledge DR-0073). One list serves
  * the parser, completion and the help text, so they cannot disagree. "sources"
- * joined it with DR-0080, which indexed sources and amended DR-0013.
+ * joined it with DR-0080, which indexed sources and amended DR-0013. "text",
+ * the sections of the Markdown files under agents/, is searched only
+ * when named: a search that names no kind does not include it.
  *
  * Example:
  *   for _, k := range knowledge.SearchKinds { fmt.Println(k) }
  */
-var SearchKinds = []string{"records", "observations", "concepts", "documents", "sources", "projects"}
+var SearchKinds = []string{"records", "observations", "concepts", "documents", "sources", "projects", textKind}
 
 // searchKindSource maps a search kind to the source_type the index stores. A
 // document is two: its reviewed summaries (document_summary) and, from DR-0092,
@@ -28,6 +31,7 @@ var searchKindSource = map[string]string{
 	"documents":    "document_summary",
 	"sources":      "source",
 	"projects":     "project",
+	textKind:       textKind,
 }
 
 // searchKindSources lists every source_type a kind finds, for the kinds that
@@ -164,7 +168,8 @@ func (kb *KnowledgeBase) scopeFilter(scope SearchScope) (scopeFilter, error) {
 	// The kinds that can have members in this scope.
 	requested := scope.Kinds
 	if len(requested) == 0 {
-		requested = SearchKinds
+		// Every kind but text, which is searched only when named.
+		requested = slices.DeleteFunc(slices.Clone(SearchKinds), func(k string) bool { return k == textKind })
 	}
 	var kinds []string
 	for _, k := range requested {
@@ -226,6 +231,12 @@ func (kb *KnowledgeBase) scopeFilter(scope SearchScope) (scopeFilter, error) {
  * "projects" is valid at the global scope only, and observations have no
  * workspace tier.
  *
+ * The kind "text" searches file sections instead and is named alone. A
+ * plain question matches any of its content words; a query written in FTS5
+ * syntax is run as written. A project scope covers the files under
+ * agents/projects/NAME, the workspace tier the rest. A hit's Label is the file,
+ * its Section the heading, and its text is in UnreviewedExcerpt.
+ *
  * Parameters:
  *   term (string) — FTS5 query; a term that is not valid syntax is searched as a phrase, as Search does.
  *   scope (SearchScope) — where to look.
@@ -242,6 +253,12 @@ func (kb *KnowledgeBase) scopeFilter(scope SearchScope) (scopeFilter, error) {
 func (kb *KnowledgeBase) SearchScoped(term string, scope SearchScope) (*ScopedSearchResult, error) {
 	if !kb.ftsAvailable {
 		return nil, fmt.Errorf("full-text search is not available (FTS5 not compiled in)")
+	}
+	if slices.Contains(scope.Kinds, textKind) {
+		if len(scope.Kinds) > 1 {
+			return nil, invalidf("knowledge: the %q kind is searched on its own", textKind)
+		}
+		return kb.searchText(term, scope)
 	}
 	f, err := kb.scopeFilter(scope)
 	if err != nil {

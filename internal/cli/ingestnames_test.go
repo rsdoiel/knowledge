@@ -3,7 +3,6 @@ package cli
 import (
 	"bytes"
 	"io"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -49,26 +48,5 @@ func TestIngest_AProjectNameOrWorkspaceNamesItsAgentsDirectory(t *testing.T) {
 	t.Chdir(filepath.Join(root, "alpha"))
 	if code, got := ingestCode(t, kb, "beta"); code != 0 || !strings.Contains(got, "1 added") {
 		t.Errorf("ingest beta from a subdirectory: exit %d:\n%s", code, got)
-	}
-}
-
-func TestIngest_OnlyReadsTheAgentsTree(t *testing.T) {
-	kb, root := ingestWorkspace(t)
-	if err := os.Symlink(filepath.Join(root, "alpha"), filepath.Join(root, "agents", "link")); err != nil {
-		t.Fatal(err)
-	}
-	for _, arg := range []string{"./alpha", "alpha/decisions", ".", root, "agents/link"} {
-		code, got := ingestCode(t, kb, arg)
-		if code != 2 || !strings.Contains(got, "agents") {
-			t.Errorf("ingest %s: exit %d, want 2 naming agents:\n%s", arg, code, got)
-		}
-	}
-	for _, arg := range []string{"agents", "agents/decisions", "agents/projects/beta"} {
-		if code, got := ingestCode(t, kb, arg); code != 0 {
-			t.Errorf("ingest %s: exit %d:\n%s", arg, code, got)
-		}
-	}
-	if code, got := ingestCode(t, kb, "nosuch"); code != 66 {
-		t.Errorf("ingest nosuch: exit %d, want 66:\n%s", code, got)
 	}
 }

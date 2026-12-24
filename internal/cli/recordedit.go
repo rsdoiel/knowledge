@@ -144,7 +144,7 @@ func applyRecordEdit(kb *knowledge.KnowledgeBase, rec *knowledge.Record, root, w
 	if err != nil {
 		return edited, err
 	}
-	if err := cmdIngest(kb, nil, false, []string{filepath.Dir(path), "--root", root}, io.Discard); err != nil {
+	if err := ingestRecords(kb, false, root, filepath.Dir(path), false, io.Discard); err != nil {
 		return "", fmt.Errorf("the file was written but ingesting it failed: %w", err)
 	}
 	return "", nil

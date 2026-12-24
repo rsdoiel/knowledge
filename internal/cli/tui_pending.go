@@ -21,10 +21,20 @@ func (m *tuiModel) ingestRun(root, arg string, dry bool) (ingestSummary, error) 
 		args = append(args, "--dry-run")
 	}
 	var buf bytes.Buffer
-	err := cmdIngest(m.kb, nil, true, args, &buf)
+	return decodeIngest(&buf, cmdIngest(m.kb, nil, true, args, &buf))
+}
+
+// recordsWaiting is a dry run over the records of one directory.
+func (m *tuiModel) recordsWaiting(root, dir string) (ingestSummary, error) {
+	var buf bytes.Buffer
+	return decodeIngest(&buf, ingestRecords(m.kb, true, root, dir, true, &buf))
+}
+
+// decodeIngest reads the summary an ingest wrote, keeping the run's own error.
+func decodeIngest(buf *bytes.Buffer, err error) (ingestSummary, error) {
 	var s ingestSummary
 	// A failed run writes the summary and then an error object; read the first.
-	if jerr := json.NewDecoder(&buf).Decode(&s); jerr != nil && err == nil {
+	if jerr := json.NewDecoder(buf).Decode(&s); jerr != nil && err == nil {
 		err = jerr
 	}
 	return s, err

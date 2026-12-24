@@ -10,12 +10,12 @@ import (
 // the given pointers, and returns everything else as positional in order.
 // Unlike flag.FlagSet, it tolerates flags in any position relative to
 // positionals -- required for commands like "document ingest PATH --project
-// P" or "ingest PATH --dry-run", where a positional argument comes first.
+// P" or "ingest NAME --dry-run", where a positional argument comes first.
 //
 // This is deliberately not a fit for parseGlobalFlags (main.go): that one
 // relies on flag.FlagSet's real stop-at-first-non-flag behavior on purpose,
 // to delimit global options from the verb and the verb's own arguments
-// ("kb -json ingest DIR --dry-run" -- -json is global, --dry-run is
+// ("kb -json ingest NAME --dry-run" -- -json is global, --dry-run is
 // ingest's). Folding it into this helper would erase that boundary.
 //
 // A bare "--" ends flag recognition: everything after it is positional, dashes

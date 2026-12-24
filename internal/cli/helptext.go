@@ -83,7 +83,7 @@ a difference of opinion.
 
 A global option must precede the verb. Parsing stops at the first
 non-option argument, which is what lets a verb's own flags through
-untouched: in "{app_name} -json ingest DIR --dry-run", -json is global and
+untouched: in "{app_name} -json ingest NAME --dry-run", -json is global and
 --dry-run belongs to ingest.
 
 -debug
@@ -1661,8 +1661,8 @@ search
   name, workspace (the workspace tier only, as for records), the workspace
   directory's own name as an alias for workspace (a project of that name
   wins), or nothing, which means everywhere. KIND is one of records,
-  observations, concepts, documents, sources and projects, or nothing for every
-  kind. A project's sources are those its observations, documents and records
+  observations, concepts, documents, sources, projects and text, or nothing for
+  every kind but text. A project's sources are those its observations, documents and records
   cite; the workspace tier's are those cited by workspace-tier records and by
   documents with no project.
 
@@ -1671,6 +1671,7 @@ search
       {app_name} search harvey/records "exit codes"
       {app_name} search workspace/ "exit codes"   the workspace tier only
       {app_name} search /records "exit codes"     records in every scope
+      {app_name} search /text "why that exit code"  the files' own text
 
   A first word with no slash is part of the term, so {app_name} search harvey
   memory is still harvey AND memory. A first argument that looks like a scope
@@ -1709,7 +1710,22 @@ search
   reason, since observations belong to projects and a project has no projects
   inside it. A document is found by its title, its front-matter description
   and its section headings as soon as it is ingested, and by its reviewed
-  summaries once they are promoted; a section's body text is not searched.
+  summaries once they are promoted; a section's body text is searched only
+  with the text kind.
+
+  The text kind searches the Markdown and Fountain files under agents/, ingested
+  or not, one section at a time. A Markdown section starts at a heading or at a
+  bold paragraph label such as **Decision.**; a Fountain section is a scene.
+  agents/tmp, dot files, dot directories and symbolic links are not read. It is never part of another search: SCOPE/text is the only way to it.
+  {app_name} ingest workspace, or ingest NAME, fills the index, so a file
+  changed since then is searched as it was. A plain question matches any of its
+  content words, and words are stemmed (drench finds drenching); a query with a
+  quoted phrase, AND, OR, NOT, NEAR(, a trailing * or heading: or body: is
+  FTS5 syntax and run as written. A project's text is the files under
+  agents/projects/NAME; the workspace tier's is the rest. A hit names the file
+  and the section and shows a short excerpt of the file as it is, labelled
+  [unreviewed excerpt]. In -json it has trust "excerpt" and unreviewed_excerpt,
+  and its snippet and passage are empty.
 
 summary
 : a formatted overview of every project and its most recent observations
@@ -2338,49 +2354,51 @@ author: R. S. Doiel
 
 # SYNOPSIS
 
-{app_name} ingest NAME|workspace|DIR [--dry-run] [--root DIR]
+{app_name} ingest workspace|NAME [--dry-run] [--root DIR]
 
 # DESCRIPTION
 
-Walks PATH for decision record files named NNNN-slug.md, parses each one's
-YAML frontmatter, and upserts it into the records table and the full-text
-index. The generated index.md is not a record and is skipped. So is a file whose name begins with a
-date (2026-09-29-worklog.md), which is a note: notes need no frontmatter and are
-not records.
+Reads the decision records of the whole agents tree or of one project: files
+named NNNN-slug.md, whose YAML frontmatter is upserted into the records table and
+the full-text index. The generated index.md is not a record and is skipped. So is
+a file whose name begins with a date (2026-09-29-worklog.md), which is a note:
+notes need no frontmatter and are not records. Ingest also reads notes and
+indexes the text of the files it covers.
 
 Ingest reads only the agents directory of the current workspace. What to read is
-one argument:
+one argument, which is not a path:
 
 workspace
-:  the whole agents tree: the workspace's decisions, and every project's records
-   and notes
+:  the whole agents tree but agents/tmp, a scratch area: the workspace's
+   decisions, and every project's records and notes
 
 NAME
 :  a project's name: the records and notes under agents/projects/NAME
 
-DIR
-:  a directory inside agents, relative to the current directory; records only
-
 A note is a markdown file under agents/projects/NAME/notes. It is ingested as a
 document (see {app_name}-document(1)), so it joins the review queue, and is counted
 on a "notes:" line ("notes" in --json). A note whose file is gone is reported as
-missing and kept. Hand-offs and feature requests are not read.
+missing and kept. Hand-offs and feature requests are not read as records or
+notes.
 
-workspace and a project's name work from anywhere in the workspace, and win over
-a directory of the same name (write ./NAME for the directory). A directory
-outside agents is refused (exit 2). A file, or a name that is neither a project
-nor a directory, is "is not a directory" (exit 66). Exactly one argument is taken
-(a missing or surplus one is a usage error, exit 2).
+Every Markdown (.md, .markdown) and Fountain (.spmd, .fountain) file covered is
+also indexed for the text search scope (see {app_name}-search(1)), hand-offs and
+feature requests included, and reported on a "text:" line ("text" in --json).
+Unchanged files are skipped by checksum and the rows of deleted files removed. A
+file that cannot be read as UTF-8 text is a warning. The index is derived from
+the files, so it is not exported or merged; after a merge or an import the next
+ingest builds it.
 
-The walk descends into every subdirectory, so agents/projects/NAME ingests the
-project's decisions directory and anything else under it that holds record
-files, and agents/projects ingests every project at once. Below PATH the walk
-skips the project layout's directories that never hold records:
-feature_requests, notes and hand-off. design and plans hold designs and plans
-(DS-NNNN-slug.md and PL-NNNN-slug.md), which are records (DR-0096); the walk reads
-those and leaves any other file in them alone. A directory given as PATH is read
-whatever it is called. (kb index, by
-contrast, takes one directory and does not descend.)
+Both forms work from anywhere in the workspace. A path is a usage error (exit 2),
+and a name with no directory under agents/projects is exit 66. Exactly one
+argument is taken (a missing or surplus one is a usage error, exit 2).
+
+The walk descends into every subdirectory. It skips the project layout's
+directories that never hold records: feature_requests, notes and hand-off. design
+and plans hold designs and plans (DS-NNNN-slug.md and PL-NNNN-slug.md), which are
+records; the walk reads those as records and leaves any other file in them out of
+the records table. (kb index, by contrast, takes one directory and does not
+descend.)
 
 A record may list the works it cites in an optional sources frontmatter key
 (DR-0081), in the same three forms as a document's: a bare DOI, an absolute
@@ -2487,13 +2505,6 @@ Preview without writing:
 {app_name} ingest clasm --dry-run
 ~~~
 
-Only the workspace tier's decisions, or from inside a project's agents directory:
-
-~~~shell
-{app_name} ingest agents/decisions
-cd agents/projects/clasm && {app_name} ingest decisions
-~~~
-
 
 # EXIT STATUS
 
@@ -2508,7 +2519,7 @@ never 0.
   --dry-run reports the same and writes nothing
 
 2
-: no argument, more than one, a directory outside agents, or a bad flag
+: no argument, more than one, a path, or a bad flag
 
 65
 : the first failure was wrong content: a record that does not parse, two files
@@ -2516,7 +2527,8 @@ never 0.
   --root shows as constraint failures)
 
 66
-: PATH does not exist, or is a file and not a directory
+: the name has no directory under agents/projects, or there is no agents
+  directory
 
 77
 : a record file the operating system will not let ingest read

@@ -13,49 +13,51 @@ kb-ingest — index a tree of decision records into the knowledge base
 
 # SYNOPSIS
 
-kb ingest NAME|workspace|DIR [--dry-run] [--root DIR]
+kb ingest workspace|NAME [--dry-run] [--root DIR]
 
 # DESCRIPTION
 
-Walks PATH for decision record files named NNNN-slug.md, parses each one's
-YAML frontmatter, and upserts it into the records table and the full-text
-index. The generated index.md is not a record and is skipped. So is a file whose name begins with a
-date (2026-09-29-worklog.md), which is a note: notes need no frontmatter and are
-not records.
+Reads the decision records of the whole agents tree or of one project: files
+named NNNN-slug.md, whose YAML frontmatter is upserted into the records table and
+the full-text index. The generated index.md is not a record and is skipped. So is
+a file whose name begins with a date (2026-09-29-worklog.md), which is a note:
+notes need no frontmatter and are not records. Ingest also reads notes and
+indexes the text of the files it covers.
 
 Ingest reads only the agents directory of the current workspace. What to read is
-one argument:
+one argument, which is not a path:
 
 workspace
-:  the whole agents tree: the workspace's decisions, and every project's records
-   and notes
+:  the whole agents tree but agents/tmp, a scratch area: the workspace's
+   decisions, and every project's records and notes
 
 NAME
 :  a project's name: the records and notes under agents/projects/NAME
 
-DIR
-:  a directory inside agents, relative to the current directory; records only
-
 A note is a markdown file under agents/projects/NAME/notes. It is ingested as a
 document (see kb-document(1)), so it joins the review queue, and is counted
 on a "notes:" line ("notes" in --json). A note whose file is gone is reported as
-missing and kept. Hand-offs and feature requests are not read.
+missing and kept. Hand-offs and feature requests are not read as records or
+notes.
 
-workspace and a project's name work from anywhere in the workspace, and win over
-a directory of the same name (write ./NAME for the directory). A directory
-outside agents is refused (exit 2). A file, or a name that is neither a project
-nor a directory, is "is not a directory" (exit 66). Exactly one argument is taken
-(a missing or surplus one is a usage error, exit 2).
+Every Markdown (.md, .markdown) and Fountain (.spmd, .fountain) file covered is
+also indexed for the text search scope (see kb-search(1)), hand-offs and
+feature requests included, and reported on a "text:" line ("text" in --json).
+Unchanged files are skipped by checksum and the rows of deleted files removed. A
+file that cannot be read as UTF-8 text is a warning. The index is derived from
+the files, so it is not exported or merged; after a merge or an import the next
+ingest builds it.
 
-The walk descends into every subdirectory, so agents/projects/NAME ingests the
-project's decisions directory and anything else under it that holds record
-files, and agents/projects ingests every project at once. Below PATH the walk
-skips the project layout's directories that never hold records:
-feature_requests, notes and hand-off. design and plans hold designs and plans
-(DS-NNNN-slug.md and PL-NNNN-slug.md), which are records (DR-0096); the walk reads
-those and leaves any other file in them alone. A directory given as PATH is read
-whatever it is called. (kb index, by
-contrast, takes one directory and does not descend.)
+Both forms work from anywhere in the workspace. A path is a usage error (exit 2),
+and a name with no directory under agents/projects is exit 66. Exactly one
+argument is taken (a missing or surplus one is a usage error, exit 2).
+
+The walk descends into every subdirectory. It skips the project layout's
+directories that never hold records: feature_requests, notes and hand-off. design
+and plans hold designs and plans (DS-NNNN-slug.md and PL-NNNN-slug.md), which are
+records; the walk reads those as records and leaves any other file in them out of
+the records table. (kb index, by contrast, takes one directory and does not
+descend.)
 
 A record may list the works it cites in an optional sources frontmatter key
 (DR-0081), in the same three forms as a document's: a bare DOI, an absolute
@@ -162,13 +164,6 @@ Preview without writing:
 kb ingest clasm --dry-run
 ~~~
 
-Only the workspace tier's decisions, or from inside a project's agents directory:
-
-~~~shell
-kb ingest agents/decisions
-cd agents/projects/clasm && kb ingest decisions
-~~~
-
 
 # EXIT STATUS
 
@@ -183,7 +178,7 @@ never 0.
   --dry-run reports the same and writes nothing
 
 2
-: no argument, more than one, a directory outside agents, or a bad flag
+: no argument, more than one, a path, or a bad flag
 
 65
 : the first failure was wrong content: a record that does not parse, two files
@@ -191,7 +186,8 @@ never 0.
   --root shows as constraint failures)
 
 66
-: PATH does not exist, or is a file and not a directory
+: the name has no directory under agents/projects, or there is no agents
+  directory
 
 77
 : a record file the operating system will not let ingest read

@@ -40,8 +40,8 @@ search
   name, workspace (the workspace tier only, as for records), the workspace
   directory's own name as an alias for workspace (a project of that name
   wins), or nothing, which means everywhere. KIND is one of records,
-  observations, concepts, documents, sources and projects, or nothing for every
-  kind. A project's sources are those its observations, documents and records
+  observations, concepts, documents, sources, projects and text, or nothing for
+  every kind but text. A project's sources are those its observations, documents and records
   cite; the workspace tier's are those cited by workspace-tier records and by
   documents with no project.
 
@@ -50,6 +50,7 @@ search
       kb search harvey/records "exit codes"
       kb search workspace/ "exit codes"   the workspace tier only
       kb search /records "exit codes"     records in every scope
+      kb search /text "why that exit code"  the files' own text
 
   A first word with no slash is part of the term, so kb search harvey
   memory is still harvey AND memory. A first argument that looks like a scope
@@ -88,7 +89,22 @@ search
   reason, since observations belong to projects and a project has no projects
   inside it. A document is found by its title, its front-matter description
   and its section headings as soon as it is ingested, and by its reviewed
-  summaries once they are promoted; a section's body text is not searched.
+  summaries once they are promoted; a section's body text is searched only
+  with the text kind.
+
+  The text kind searches the Markdown and Fountain files under agents/, ingested
+  or not, one section at a time. A Markdown section starts at a heading or at a
+  bold paragraph label such as **Decision.**; a Fountain section is a scene.
+  agents/tmp, dot files, dot directories and symbolic links are not read. It is never part of another search: SCOPE/text is the only way to it.
+  kb ingest workspace, or ingest NAME, fills the index, so a file
+  changed since then is searched as it was. A plain question matches any of its
+  content words, and words are stemmed (drench finds drenching); a query with a
+  quoted phrase, AND, OR, NOT, NEAR(, a trailing * or heading: or body: is
+  FTS5 syntax and run as written. A project's text is the files under
+  agents/projects/NAME; the workspace tier's is the rest. A hit names the file
+  and the section and shows a short excerpt of the file as it is, labelled
+  [unreviewed excerpt]. In -json it has trust "excerpt" and unreviewed_excerpt,
+  and its snippet and passage are empty.
 
 summary
 : a formatted overview of every project and its most recent observations

@@ -481,7 +481,7 @@ func (m *tuiModel) newRecordForm(scope string) *formFlow {
 			{label: "trigger", choices: knowledge.RecordTriggers, keys: triggerKeys},
 			{label: "kind", choices: knowledge.RecordKinds, keys: recordKindKeys},
 		},
-		after: "The record is written proposed. Run kb ingest on its directory to bring it into the database.",
+		after: "The record is written proposed. Run kb ingest with the project's name, or workspace, to bring it into the database.",
 		command: func(v []string) string {
 			scopeFlag := "--project " + shellWord(strings.TrimSpace(v[0]))
 			if strings.EqualFold(strings.TrimSpace(v[0]), "workspace") {

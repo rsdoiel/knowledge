@@ -24,7 +24,7 @@ import (
  *   note (string)              — the first line of the screen; "dry run — nothing has been written" when empty
  *
  * Example:
- *   m.beginPlan(&planFlow{title: "Ingest", text: out, equivalent: "kb ingest DIR",
+ *   m.beginPlan(&planFlow{title: "Ingest", text: out, equivalent: "kb ingest workspace",
  *       apply: func() (string, error) { return run(false) }}, m.state)
  */
 type planFlow struct {

@@ -29,7 +29,7 @@
 
 - [ ] **Deterministic (non-LLM) text processing for documents: what `knowledge` already has, and what `prose`, `gonum` and `gota` could add.** *Nice to have; may move to a later release (decided 2026-11-09).*
   Raised by the author 2026-11-06; to be explored in a separate session, before any implementation or plan. Why now: 25 of 27 document gists and
-  368 of 375 sections are unsummarized (2 gists and 7 sections reviewed), and DR-0091 (proposed) makes an unreviewed document useful at ingest
+  368 of 375 sections are unsummarized (2 gists and 7 sections reviewed), and DR-0091 (accepted) makes an unreviewed document useful at ingest
   with a labelled verbatim excerpt and a *mechanical gist* (title, description, section headings). The author wants to see how far deterministic
   methods go before any model is asked to summarize, and whether a small Ollama model is then needed at all. A gist is up to a paragraph that
   helps a small language model identify a document in a concept recall or a search; not every section needs a summary.
@@ -120,32 +120,28 @@
 ## GitHub
 
 - [ ] issue #7: plans do not show in a project's Plans list. *Fixed 2026-12-24, unreleased:* the tab also lists the
-  files in `design/` and `plans/` that are not records. Close the issue after the release. The record refining DR-0098
-  awaits the author. Not done: the key line still offers `s`, `u` and `d` on a plain file, which answer that it is not a
+  files in `design/` and `plans/` that are not records. Close the issue after the release. Recorded in DR-0105. Not done: the key line still offers `s`, `u` and `d` on a plain file, which answer that it is not a
   record.
 - [ ] issue #6: an edit of a decision was lost (kb 0.0.34 `abf3eea`). *Fixed 2026-12-24, unreleased:* an edit that is not
   applied is saved as `NAME.edited`. The reported loss was not reproduced, so close the issue after the release. The
-  record refining DR-0101 point 4 awaits the author.
+  record refining DR-0101 point 4 is DR-0104.
 - [ ] issue #3: semantic search was removed in v0.0.34 (DR-0103). Nothing left to build; close the issue on GitHub.
 - [ ] issue #4 Integrate a Markdown search engine
       I've created a Markdown search module, CMarkFind, and since the corpus of the agents tree structure is largely Markdown documents it makes sense for that to be indexed and search able. I also think it makes sense to be able to at external references the the knowledge base discoverable through search (thinking of this as an indirect memory).  The knowledge base is about curating information so integrating this makes sense.
 
-  *2026-12-24:* text search is to be `kb`'s own, over every Markdown file under `agents/` (DR-0106, proposed, amending
-  DR-0093); build it once accepted. Still to decide: indexing the pages the sources link to, for which CMarkFind is the
-  candidate. Design it with the document search follow-ups below.
+  *2026-12-24:* text search over `agents/` is built (`kb search /text`), unreleased. Still to decide: indexing the pages
+  the sources link to, for which CMarkFind is the candidate. Design it with the document search follow-ups below.
 
 ## Next release
 
 - [ ] `CHANGES.md` has no entry for what is on `main` since v0.0.34: `kb project NAME` opens that project (issue #8), the
   charm module upgrade, and `fountain` v1.0.6 (which moves the `go` line to 1.27.5).
-- [ ] The `kb ingest` help says "Walks PATH" and speaks only of decision records; it takes `NAME|workspace|DIR`, and a
-  name or `workspace` reads notes too.
 
 ## Follow-ups from completed items
 
 - [ ] A summary typed in the interface and not yet approved is dropped by `n`, `q`, Esc or `Q` on its review screen (from
   reading `tui_summary.go`; not reproduced). The same kind of loss as issue #6.
-- [ ] Document search: the excerpt tier and `trust` field of DR-0091, full-text search of section text (DR-0093 `kb_text_fts`), and a `kb check-db` check for the `'document'` search entry.
+- [ ] Document search: the excerpt tier and `trust` field of DR-0091, and a `kb check-db` check for the `'document'` search entry.
 - [ ] A design or plan file edited by hand can say `status: accepted`; `kb` gates `set-status`, not the file.
 - [ ] PL-0001 phase 5: migrate the older designs and plans to records (DR-0100); it starts when the author asks. Only
   `DS-0001` and `PL-0001` are records; the Plans tab lists the rest as plain files.

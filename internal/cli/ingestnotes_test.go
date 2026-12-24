@@ -69,7 +69,7 @@ func TestIngest_NotesReportMissingAndFailures(t *testing.T) {
 		t.Skip("running as root: permissions are not enforced")
 	}
 	var out bytes.Buffer
-	err := cmdIngest(kb, nil, false, []string{"alpha"}, &out)
+	err := ingestCmd(kb, nil, false, []string{"alpha"}, &out)
 	if exitCodeFor(err) != classNoPermission {
 		t.Errorf("err %v, want no_permission", err)
 	}

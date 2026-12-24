@@ -324,7 +324,7 @@ type globalOptions struct {
  * accepted in both dash forms (-help and --help) without writing the variants
  * out, which is how the other Go CLIs here declare theirs. flag stops at the
  * first non-flag argument, so a verb's own flags pass through untouched: in
- * `kb --json ingest DIR --dry-run`, --json is consumed here and --dry-run
+ * `kb --json ingest NAME --dry-run`, --json is consumed here and --dry-run
  * reaches ingest.
  *
  * -h is deliberately not declared. Leaving it undefined makes flag return

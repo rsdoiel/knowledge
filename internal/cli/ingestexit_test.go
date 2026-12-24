@@ -21,10 +21,10 @@ const badRecord = "---\nid: \"0002\"\ntitle: \"\"\n---\nbroken\n"
 func ingestDir(t *testing.T) (dir string, run func(jsonOut bool, extra ...string) (int, string, string)) {
 	t.Helper()
 	kb, root := openWorkspaceKB(t)
-	dir = filepath.Join(root, "agents", "clasm", "decisions")
+	dir = filepath.Join(root, "agents", "projects", "clasm", "decisions")
 	return dir, func(jsonOut bool, extra ...string) (int, string, string) {
 		var out, errOut bytes.Buffer
-		code := dispatch(verbs, kb, nil, jsonOut, append([]string{"ingest", dir}, extra...), &out, &errOut)
+		code := dispatch(verbs, kb, nil, jsonOut, append([]string{"ingest", "clasm"}, extra...), &out, &errOut)
 		return code, out.String(), errOut.String()
 	}
 }
@@ -182,7 +182,7 @@ func TestCmdIngest_WrongRootHitsUniqueConstraintsAndExits65(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The same files, reached as another workspace's agents tree.
-	if err := os.Symlink(filepath.Dir(filepath.Dir(dir)), filepath.Join(other, "agents")); err != nil {
+	if err := os.Symlink(filepath.Dir(filepath.Dir(filepath.Dir(dir))), filepath.Join(other, "agents")); err != nil {
 		t.Fatal(err)
 	}
 	code, out, errOut := run(false, "--root", other)

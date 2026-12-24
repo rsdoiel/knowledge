@@ -83,7 +83,7 @@ func TestIngest_ReadsDesignsAndPlansAndIgnoresOtherFilesInTheirDirectories(t *te
 			t.Fatal(err)
 		}
 	}
-	code, out, e := run("ingest", filepath.Join("agents", "projects", "p"))
+	code, out, e := run("ingest", "p")
 	if code != 0 || !strings.Contains(out, "3 added") || !strings.Contains(out, "0 failed") {
 		t.Fatalf("ingest: exit %d, out %q, err %q; want 3 added, 0 failed", code, out, e)
 	}
@@ -101,7 +101,7 @@ func TestRecord_DesignRelatesToADecisionAndNeedsATerminalToBeAccepted(t *testing
 			t.Fatalf("record new %s: %s", k, e)
 		}
 	}
-	if code, _, e := run("ingest", filepath.Join("agents", "projects", "p")); code != 0 {
+	if code, _, e := run("ingest", "p"); code != 0 {
 		t.Fatalf("ingest: %s", e)
 	}
 	if code, _, e := run("record", "relates-to", "p/DS-0001", "p/DR-0001"); code != 0 {

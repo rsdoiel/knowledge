@@ -126,12 +126,21 @@ func (i searchResultItem) Title() string {
 	return fmt.Sprintf("[%s] %s", i.r.Kind, label)
 }
 func (i searchResultItem) Description() string {
+	if i.r.UnreviewedExcerpt != "" {
+		d := "[unreviewed excerpt] " + i.r.UnreviewedExcerpt
+		if i.r.Section != "" {
+			d = i.r.Section + ": " + d
+		}
+		return d
+	}
 	if len(i.spans) > 0 {
 		return i.r.Snippet + "   [" + strings.Join(i.spans, ", ") + "]" + retractionMarker(i.r.HitProvenance)
 	}
 	return i.r.Snippet + retractionMarker(i.r.HitProvenance)
 }
-func (i searchResultItem) FilterValue() string { return i.r.Label + " " + i.r.Snippet }
+func (i searchResultItem) FilterValue() string {
+	return i.r.Label + " " + i.r.Snippet + i.r.UnreviewedExcerpt
+}
 
 // tuiModel is the read-mostly browser: project list (root) -> Enter drills
 // into that project's observations ('c'/'o' toggles to/from its concepts)
@@ -1338,7 +1347,7 @@ func (m *tuiModel) loadRecords() error {
 	root := recordRoot(m.kb, recordFlags{})
 	m.recordStale, m.conceptStale = 0, 0
 	if dir := projectDir(root, m.selectedProject.Name); isDirectory(dir) {
-		s, _ := m.ingestRun(root, dir, true)
+		s, _ := m.recordsWaiting(root, dir)
 		m.recordStale, m.conceptStale = waiting(s), len(s.ConceptsCreated)
 	}
 	l := newBrowserList(m.isDark, items, fmt.Sprintf("Records — %s", m.selectedProject.Name), m.cols()-4, m.staleHeight(m.tabHeight(), m.recordStale))

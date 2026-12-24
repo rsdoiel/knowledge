@@ -236,7 +236,7 @@ func stalePlanFiles(kb *knowledge.KnowledgeBase, root, project string) (int, err
 			continue
 		}
 		var buf bytes.Buffer
-		err := cmdIngest(kb, nil, true, []string{dir, "--root", root, "--dry-run"}, &buf)
+		err := ingestRecords(kb, true, root, dir, true, &buf)
 		var s ingestSummary
 		if jerr := json.Unmarshal(buf.Bytes(), &s); jerr != nil {
 			if err != nil {

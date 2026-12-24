@@ -32,8 +32,8 @@ func TestRecordShow_FileOnDiskButNotIngestedSaysSo(t *testing.T) {
 			t.Errorf("%v: exit %d, want 1 (not found)", args, code)
 		}
 		msg := out + e
-		if !strings.Contains(msg, "on disk") || !strings.Contains(msg, "kb ingest agents/decisions") {
-			t.Errorf("%v: message %q should say the record is on disk and name `kb ingest agents/decisions`", args, msg)
+		if !strings.Contains(msg, "on disk") || !strings.Contains(msg, "kb ingest workspace") {
+			t.Errorf("%v: message %q should say the record is on disk and name `kb ingest workspace`", args, msg)
 		}
 	}
 	// A record that exists nowhere keeps the plain message.
@@ -42,7 +42,7 @@ func TestRecordShow_FileOnDiskButNotIngestedSaysSo(t *testing.T) {
 		t.Errorf("missing record: exit %d, message %q; want exit 1 and no mention of disk", code, out+e)
 	}
 	// After ingest it works.
-	if code, _, e := run("ingest", "agents/decisions"); code != 0 {
+	if code, _, e := run("ingest", "workspace"); code != 0 {
 		t.Fatalf("ingest: exit %d: %s", code, e)
 	}
 	if code, _, e := run("record", "show", "workspace/DR-0001"); code != 0 {

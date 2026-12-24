@@ -79,7 +79,7 @@ a difference of opinion.
 
 A global option must precede the verb. Parsing stops at the first
 non-option argument, which is what lets a verb's own flags through
-untouched: in "kb -json ingest DIR --dry-run", -json is global and
+untouched: in "kb -json ingest NAME --dry-run", -json is global and
 --dry-run belongs to ingest.
 
 -debug

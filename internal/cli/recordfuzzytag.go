@@ -199,7 +199,7 @@ func recordFuzzyTag(kb *knowledge.KnowledgeBase, jsonOut bool, f recordFlags, ou
 		if skippedOther > 0 {
 			fmt.Fprintf(out, " and %d not proposed", skippedOther)
 		}
-		fmt.Fprintln(out, "\nrun kb ingest on the records directory to link the new tags")
+		fmt.Fprintln(out, "\nrun kb ingest with the project's name, or workspace, to link the new tags")
 	default:
 		fmt.Fprintf(out, "\n%d record(s) with near-miss mentions; nothing was written (add --write to tag proposed records)\n", len(results))
 	}

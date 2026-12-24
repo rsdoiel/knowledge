@@ -495,6 +495,10 @@ func openWithWorkspace(dbPath, workspace string) (*KnowledgeBase, error) {
 		kb.backfillSourceFTS()
 		kb.backfillDocumentSummaryFTS()
 		kb.backfillDocumentFTS()
+		if _, err := db.Exec(textSchema); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("knowledge: apply text search schema: %w", err)
+		}
 	}
 	return kb, nil
 }
@@ -2021,7 +2025,12 @@ type KBSearchResult struct {
 	Ref        string // a record's qualified reference ("harvey/DR-0004", "workspace/DR-0003"); "" for other kinds
 	Status     string // a record's status; "" for other kinds
 	Passage    string // the part of an observation, record or document summary that matched, the matched words between « and »; "" when only the label matched
-	Section    string // for a record, the bold label ("Decision") of the part that matched, or "title"; "" otherwise
+	Section    string // for a record, the bold label ("Decision") of the part that matched, or "title"; for a text hit, its section heading; "" otherwise
+
+	// Trust and UnreviewedExcerpt label verbatim file text that no person has
+	// reviewed: set on a "text" hit, whose Snippet and Passage stay empty.
+	Trust             string `json:",omitempty"`
+	UnreviewedExcerpt string `json:",omitempty"`
 
 	// HitProvenance is what supports the hit: the works its row cites, the file
 	// it came from and whether any cited work is retracted (DR-0080).
