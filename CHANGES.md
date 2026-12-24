@@ -10,6 +10,7 @@ release notes; maintained going forward.
 - **Breaking: `kb ingest` takes `workspace` or a project's name, not a directory.** A path is a usage error (exit 2). Use
   `kb ingest NAME` for a project and `kb ingest workspace` for everything, the workspace tier's decisions included.
 - **`kb ingest workspace` no longer reads `agents/tmp`**, a scratch area.
+- Requires `github.com/rsdoiel/fountain` v1.0.6 and Go 1.27.5; the charm modules of the interface are upgraded.
 
 ### Added
 
@@ -19,6 +20,7 @@ release notes; maintained going forward.
   content words, stemmed; FTS5 syntax runs as written. A hit names the file and section and shows an excerpt labelled
   `[unreviewed excerpt]`. No other search includes it. `kb ingest workspace` or `kb ingest NAME` fills the index, which is
   not exported or merged.
+- **`kb project NAME` opens that project in the interface** (#8).
 - **`Q` quits the interface from any screen.** While text is being typed it is a capital Q. An edit on the diff screen is
   saved as `NAME.edited` first, as with Ctrl-C.
 - **The Plans tab lists plans and designs that are not records** (#7): the Markdown files under `design/` and `plans/`, marked
@@ -30,6 +32,8 @@ release notes; maintained going forward.
 - **An edit in the interface is no longer lost** (#6). `n`, `q`, Esc and Ctrl-C on the diff screen, a failed write and a
   failed editor now save your version beside the file as `NAME.edited`. A second one is `NAME-2.edited`; an earlier one is
   not overwritten. The "no changes" message names the wait flag a GUI editor needs.
+- **A summary you wrote and did not approve is no longer lost.** Leaving it, quitting, a failed editor and a second edit
+  left unchanged now save it beside the document as `NAME.section-ID.edited`.
 
 ## v0.0.34 — 2026-12-07
 

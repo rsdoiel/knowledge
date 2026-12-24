@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -261,6 +262,10 @@ func (m *tuiModel) handleEditorDone(msg editorDoneMsg) (tea.Model, tea.Cmd) {
 	}
 	m.dl.Log("tui_summary_editor_done", fields)
 	if msg.err != nil {
+		// What the editor did write is kept, as for a record (DR-0104).
+		if t := stripComments(string(b)); t != "" && t != strings.TrimSpace(u.candidate) {
+			u.candidate, u.edited = t, true
+		}
 		return m.leaveUnit("the editor failed (%v); nothing was changed", msg.err)
 	}
 	if err != nil {
@@ -309,11 +314,78 @@ func (m *tuiModel) reviewSummary() (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// leaveUnit goes back to the queue with a notice.
+// unapprovedSummary is the text a person has written in the unit that nothing has
+// saved yet, or "" when there is none.
+func (m *tuiModel) unapprovedSummary() string {
+	u := m.unit
+	if u == nil {
+		return ""
+	}
+	if !u.reviewing && u.edit != nil {
+		if t := strings.TrimSpace(u.edit.value()); t != "" && t != strings.TrimSpace(u.candidate) {
+			return t
+		}
+	}
+	if u.edited {
+		return u.candidate
+	}
+	return ""
+}
+
+// keepSummary saves a summary that is about to be dropped beside its document, as
+// NAME.section-ID.edited (the rule DR-0104 set for records), and returns where it
+// is. It returns "" when there is nothing to keep. When it cannot be saved there it
+// goes to a temporary file, which is named.
+func (m *tuiModel) keepSummary() string {
+	text := m.unapprovedSummary()
+	if text == "" {
+		return ""
+	}
+	id := m.unit.item.ID
+	draft := []byte(text + "\n")
+	kept := ""
+	doc, err := m.kb.DocumentByID(m.unit.item.DocumentID)
+	if err == nil && doc == nil {
+		err = fmt.Errorf("no document %d", m.unit.item.DocumentID)
+	}
+	if err == nil {
+		path := doc.Path
+		if !filepath.IsAbs(path) {
+			path = filepath.Join(recordRoot(m.kb, recordFlags{}), path)
+		}
+		stem := strings.TrimSuffix(path, filepath.Ext(path))
+		kept, err = saveEdited(fmt.Sprintf("%s.section-%d.md", stem, id), draft)
+	}
+	if err != nil {
+		m.dl.Log("tui_summary_keep_failed", map[string]any{"section": id, "error": err.Error()})
+		f, ferr := os.CreateTemp("", "kb-summary-*.edited")
+		if ferr != nil {
+			return ""
+		}
+		defer f.Close()
+		if _, ferr = f.Write(draft); ferr != nil {
+			return ""
+		}
+		return f.Name()
+	}
+	return kept
+}
+
+// withKept adds to a notice where the person's summary was saved.
+func withKept(notice, kept string) string {
+	if kept == "" {
+		return notice
+	}
+	return notice + "; your summary is saved as " + kept
+}
+
+// leaveUnit keeps an unapproved summary, goes back to the queue and says what
+// happened.
 func (m *tuiModel) leaveUnit(format string, a ...any) (tea.Model, tea.Cmd) {
+	kept := m.keepSummary()
 	m.unit = nil
 	m.setState(viewReviewQueue)
-	m.notice = fmt.Sprintf(format, a...)
+	m.notice = withKept(fmt.Sprintf(format, a...), kept)
 	m.dl.Log("tui_summary_notice", map[string]any{"notice": m.notice})
 	return m, nil
 }
@@ -334,7 +406,13 @@ func (m *tuiModel) updateSummary(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		switch {
 		case u.edit.cancelled:
 			if u.candidate != "" {
-				return m.reviewSummary()
+				kept := ""
+				if strings.TrimSpace(u.edit.value()) != strings.TrimSpace(u.candidate) {
+					kept = m.keepSummary()
+				}
+				next, cmd := m.reviewSummary()
+				m.notice = strings.TrimPrefix(withKept("", kept), "; ")
+				return next, cmd
 			}
 			return m.leaveUnit("cancelled; section %d is unchanged", u.item.ID)
 		case u.edit.submitted:
@@ -380,6 +458,8 @@ func (m *tuiModel) approveSummary() (tea.Model, tea.Cmd) {
 		if err != nil {
 			return m.leaveUnit("%v", err)
 		}
+		// The text is in the database now; there is nothing left to keep.
+		u.edited, u.edit = false, nil
 	}
 	err := m.kb.PromoteDocumentSummary(id)
 	m.dl.Log("tui_summary_promote", map[string]any{"section": id, "error": errString(err)})

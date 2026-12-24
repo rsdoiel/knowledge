@@ -132,15 +132,8 @@
   *2026-12-24:* text search over `agents/` is built (`kb search /text`), unreleased. Still to decide: indexing the pages
   the sources link to, for which CMarkFind is the candidate. Design it with the document search follow-ups below.
 
-## Next release
-
-- [ ] `CHANGES.md` has no entry for what is on `main` since v0.0.34: `kb project NAME` opens that project (issue #8), the
-  charm module upgrade, and `fountain` v1.0.6 (which moves the `go` line to 1.27.5).
-
 ## Follow-ups from completed items
 
-- [ ] A summary typed in the interface and not yet approved is dropped by `n`, `q`, Esc or `Q` on its review screen (from
-  reading `tui_summary.go`; not reproduced). The same kind of loss as issue #6.
 - [ ] Document search: the excerpt tier and `trust` field of DR-0091, and a `kb check-db` check for the `'document'` search entry.
 - [ ] A design or plan file edited by hand can say `status: accepted`; `kb` gates `set-status`, not the file.
 - [ ] PL-0001 phase 5: migrate the older designs and plans to records (DR-0100); it starts when the author asks. Only

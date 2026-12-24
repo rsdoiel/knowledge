@@ -464,6 +464,7 @@ func (m *tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// Q does the same from any screen that is not taking text.
 		if isCtrlC(msg) || (msg.Text == "Q" && !m.typingText()) {
 			m.keepDraft()
+			m.keepSummary()
 			return m.quit()
 		}
 		if m.err != nil {
