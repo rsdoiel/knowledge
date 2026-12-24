@@ -6,13 +6,13 @@ import (
 
 const (
     // Version number of release
-    Version = "0.0.34"
+    Version = "0.0.35"
 
     // ReleaseDate, the date version.go was generated
-    ReleaseDate = "2026-12-07"
+    ReleaseDate = "2026-12-24"
 
     // ReleaseHash, the Git hash when version.go was generated
-    ReleaseHash = "abf3eea"
+    ReleaseHash = "d2d8dd5"
     LicenseText = `
 knowledge is a SQLite3-backed knowledge base module for tracking projects, observations, and concepts
 Copyright (C) 2026 R. S. Doiel

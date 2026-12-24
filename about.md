@@ -10,7 +10,7 @@ authors:
 
 
 repository_code: https://github.com/rsdoiel/knowledge
-version: 0.0.34
+version: 0.0.35
 license_url: https://www.gnu.org/licenses/agpl-3.0.txt
 
 programming_language:
@@ -33,15 +33,15 @@ keywords:
   - retrieval-augmented generation
   - narrative documents
 
-date_released: 2026-12-07
+date_released: 2026-12-24
 ---
 
 About this software
 ===================
 
-## knowledge 0.0.34
+## knowledge 0.0.35
 
-Prerelease. kb ingest takes a project name or workspace and reads that part of the agents tree, notes included; the interface marks what is not yet ingested, i ingests a project and I the workspace, and Tab and the arrows step through a project's tabs. Projects are listed alphabetically. Breaking: kb ingest reads only the workspace's agents directory (a directory outside it is exit 2), and semantic search is removed (kb search -semantic and -hybrid, kb embed, kb model, and the nested semantic module), continuing as the separate semantic experiment. Plain kb search is unchanged. Requires fountain 1.0.5. Documents are still found by title, description and headings, not by section text.
+Prerelease. kb search /text searches the text of the Markdown and Fountain files under agents/, ingested or not, one section at a time. Q quits the interface from any screen, the Plans tab also lists plans and designs that are not records, and kb project NAME opens that project. Edits and summaries that are not applied are saved to a file instead of lost. Breaking: kb ingest takes workspace or a project's name, not a directory (a path is exit 2), and no longer reads agents/tmp. After upgrading run kb ingest workspace once to fill the text index. Requires fountain 1.0.6 and Go 1.27.5.
 
 ## Authors
 

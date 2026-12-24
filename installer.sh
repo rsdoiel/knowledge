@@ -1,11 +1,11 @@
 #!/bin/sh
-# generated with CMTools 0.0.34 abf3eea
+# generated with CMTools 0.0.35 d2d8dd5
 
 #
 # Set the package name and version to install
 #
 PACKAGE="knowledge"
-VERSION="0.0.34"
+VERSION="0.0.35"
 GIT_GROUP="rsdoiel"
 RELEASE="https://github.com/$GIT_GROUP/$PACKAGE/releases/tag/v$VERSION"
 if [ "$PKG_VERSION" != "" ]; then
