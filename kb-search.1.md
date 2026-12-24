@@ -2,8 +2,8 @@
 title: kb-search
 section: 1
 header: user manual
-footer: version 0.0.34 abf3eea
-date: 2026-12-07
+footer: version 0.0.35 d2d8dd5
+date: 2026-12-24
 author: R. S. Doiel
 ---
 
