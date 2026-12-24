@@ -28,6 +28,7 @@ type recordEdit struct {
 	before  []byte // the file as it was when the editor started
 	sum     string // sumBytes(before)
 	draft   string // the draft's path
+	path    string // the file being edited, beside which an unapplied draft is kept
 	back    viewState
 	waiting bool  // the editor is running
 	invalid error // why the draft cannot be applied, when it cannot
@@ -99,7 +100,7 @@ func (m *tuiModel) startRecordEdit(ref string, back viewState) (tea.Model, tea.C
 		m.notice = fmt.Sprintf("cannot make a draft for the editor: %v", werr)
 		return m, nil
 	}
-	m.edit = &recordEdit{ref: ref, rec: rec, root: root, before: raw, sum: sumBytes(raw), draft: f.Name(), back: back, waiting: true,
+	m.edit = &recordEdit{ref: ref, rec: rec, root: root, before: raw, sum: sumBytes(raw), draft: f.Name(), path: filepath.Join(root, rec.Path), back: back, waiting: true,
 		validate: func(before, after []byte) error { return validateEditedRecord(before, after, rec.Path) },
 		apply: func(sum string, draft []byte) (string, error) {
 			return applyRecordEdit(m.kb, rec, root, sum, draft)
@@ -126,7 +127,7 @@ func (m *tuiModel) finishEditor(msg editorDoneMsg) (tea.Model, tea.Cmd) {
 		return m.leaveEdit("cannot read the draft: %v; %s is unchanged", err, e.ref)
 	}
 	if bytes.Equal(draft, e.before) {
-		return m.leaveEdit("no changes: %s is unchanged", e.ref)
+		return m.leaveEdit("no changes: %s is unchanged (a GUI editor needs its wait flag, such as code --wait)", e.ref)
 	}
 	e.invalid = e.validate(e.before, draft)
 	m.dl.Log("tui_record_edit_done", map[string]any{"ref": e.ref, "bytes": len(draft), "valid": e.invalid == nil})
@@ -155,20 +156,50 @@ func (m *tuiModel) showEditDiff(draft string) {
 	m.text = vp
 }
 
-// leaveEdit removes the draft, goes back to the screen the edit began on, reloads
-// its list and says what happened.
+// keepDraft saves a draft that is about to be dropped beside the file, as
+// NAME.edited, and returns where the person's text now is. It returns "" when there
+// is nothing to keep: the draft is unchanged, unreadable, or already in the file.
+func (m *tuiModel) keepDraft() string {
+	e := m.edit
+	if e == nil {
+		return ""
+	}
+	draft, err := os.ReadFile(e.draft)
+	if err != nil || bytes.Equal(draft, e.before) {
+		return ""
+	}
+	if current, err := os.ReadFile(e.path); err == nil && bytes.Equal(draft, current) {
+		return ""
+	}
+	kept, err := saveEdited(e.path, draft)
+	if err != nil {
+		m.dl.Log("tui_record_edit_keep_failed", map[string]any{"ref": e.ref, "error": err.Error()})
+		return e.draft
+	}
+	return kept
+}
+
+// leaveEdit keeps an unapplied draft, removes the temporary copy, goes back to the
+// screen the edit began on, reloads its list and says what happened.
 func (m *tuiModel) leaveEdit(format string, args ...any) (tea.Model, tea.Cmd) {
 	e := m.edit
-	m.edit = nil
 	if e == nil {
 		return m, nil
 	}
-	os.Remove(e.draft)
+	kept := m.keepDraft()
+	m.edit = nil
+	// The temporary copy stays only when it could not be saved anywhere else.
+	if kept != e.draft {
+		os.Remove(e.draft)
+	}
 	m.setState(e.back)
 	if e.reload != nil {
 		e.reload()
 	}
 	m.notice = fmt.Sprintf(format, args...)
+	if kept != "" && !strings.Contains(m.notice, kept) {
+		m.notice += "; your version is saved as " + kept
+	}
 	return m, nil
 }
 
@@ -197,7 +228,7 @@ func (m *tuiModel) updateRecordEdit(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		e.waiting = true
 		return m, execEditor(argv, e.draft)
 	case "n", "q", "esc":
-		return m.leaveEdit("%s is unchanged; the draft was discarded", e.ref)
+		return m.leaveEdit("%s is unchanged", e.ref)
 	case "enter":
 		return m, nil
 	}

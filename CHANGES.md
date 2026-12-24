@@ -3,6 +3,22 @@
 Reconstructed for v0.0.1 through v0.0.3 from each tag's `codemeta.json`
 release notes; maintained going forward.
 
+## Unreleased
+
+### Added
+
+- **`Q` quits the interface from any screen.** While text is being typed it is a capital Q. An edit on the diff screen is
+  saved as `NAME.edited` first, as with Ctrl-C.
+- **The Plans tab lists plans and designs that are not records** (#7): the Markdown files under `design/` and `plans/`, marked
+  "not a record". Enter reads one and `e` edits it; nothing is ingested. Record files (`DS-`, `PL-`) waiting for ingest are
+  still counted above the list.
+
+### Fixed
+
+- **An edit in the interface is no longer lost** (#6). `n`, `q`, Esc and Ctrl-C on the diff screen, a failed write and a
+  failed editor now save your version beside the file as `NAME.edited`. A second one is `NAME-2.edited`; an earlier one is
+  not overwritten. The "no changes" message names the wait flag a GUI editor needs.
+
 ## v0.0.34 — 2026-12-07
 
 ### Added

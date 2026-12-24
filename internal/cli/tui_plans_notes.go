@@ -31,6 +31,84 @@ func (i documentItem) Title() string       { return i.d.Title }
 func (i documentItem) Description() string { return i.d.Path }
 func (i documentItem) FilterValue() string { return i.d.Title + " " + i.d.Path }
 
+// planFileItem is a row of the Plans tab for a file under design/ or plans/ that
+// is not a record. It has no status: it can be read and edited, and nothing else.
+type planFileItem struct{ d knowledge.Document }
+
+func (i planFileItem) Title() string       { return i.d.Title }
+func (i planFileItem) Description() string { return "not a record · " + i.d.Path }
+func (i planFileItem) FilterValue() string { return i.d.Title + " " + i.d.Path }
+
+// planFiles are the markdown files under a project's design and plans directories
+// that are not records, dated names first, newest at the top. index.md and files named as
+// records (DS-NNNN-slug.md, PL-NNNN-slug.md) are left out.
+func planFiles(root string, p knowledge.Project, records []knowledge.Record) []knowledge.Document {
+	isRecord := map[string]bool{}
+	for _, r := range records {
+		isRecord[filepath.ToSlash(r.Path)] = true
+	}
+	var out []knowledge.Document
+	for _, sub := range []string{"design", "plans"} {
+		_ = filepath.WalkDir(filepath.Join(projectDir(root, p.Name), sub), func(path string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() || !strings.EqualFold(filepath.Ext(path), ".md") || d.Name() == "index.md" {
+				return nil
+			}
+			// A record file waiting for ingest is counted above the list instead.
+			if isDesignOrPlanFileName(d.Name()) && isRecordFileName(d.Name()) {
+				return nil
+			}
+			rel, rerr := filepath.Rel(root, path)
+			if rerr != nil || isRecord[filepath.ToSlash(rel)] {
+				return nil
+			}
+			out = append(out, knowledge.Document{ProjectID: p.ID, Path: rel, Title: markdownTitle(path)})
+			return nil
+		})
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		a, b := filepath.Base(out[i].Path), filepath.Base(out[j].Path)
+		if da, db := startsWithDigit(a), startsWithDigit(b); da != db {
+			return da
+		}
+		return a > b
+	})
+	return out
+}
+
+// startsWithDigit reports whether a file name opens with a date or number.
+func startsWithDigit(name string) bool { return name != "" && name[0] >= '0' && name[0] <= '9' }
+
+// markdownTitle is a file's front matter title, else its first level one heading,
+// else its name.
+func markdownTitle(path string) string {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return filepath.Base(path)
+	}
+	lines := strings.Split(strings.ReplaceAll(strings.TrimPrefix(string(raw), "\xef\xbb\xbf"), "\r\n", "\n"), "\n")
+	if len(lines) > 0 && lines[0] == "---" {
+		for i := 1; i < len(lines); i++ {
+			if lines[i] != "---" {
+				continue
+			}
+			var front struct {
+				Title string `yaml:"title"`
+			}
+			if yaml.Unmarshal([]byte(strings.Join(lines[1:i], "\n")), &front) == nil && front.Title != "" {
+				return front.Title
+			}
+			lines = lines[i+1:]
+			break
+		}
+	}
+	for _, l := range lines {
+		if t, ok := strings.CutPrefix(l, "# "); ok {
+			return strings.TrimSpace(t)
+		}
+	}
+	return filepath.Base(path)
+}
+
 // projectDir is a project's directory under the workspace root.
 func projectDir(root, project string) string {
 	return filepath.Join(root, "agents", "projects", project)
@@ -230,6 +308,9 @@ func (m *tuiModel) loadPlans() error {
 	for i, r := range kept {
 		items[len(kept)-1-i] = recordItem{r}
 	}
+	for _, d := range planFiles(recordRoot(m.kb, recordFlags{}), *m.selectedProject, records) {
+		items = append(items, planFileItem{d})
+	}
 	m.planStale, _ = stalePlanFiles(m.kb, recordRoot(m.kb, recordFlags{}), m.selectedProject.Name)
 	h := m.tabHeight()
 	if m.planStale > 0 && h > 1 {
@@ -272,6 +353,17 @@ func (m *tuiModel) loadNotes() error {
 // updatePlans handles a key on the Plans tab. A plan is a record, so Enter, s, e, u,
 // l and d are the Records tab's; i ingests the files on disk that are not in.
 func (m *tuiModel) updatePlans(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	if it, ok := m.planList.SelectedItem().(planFileItem); ok {
+		switch msg.String() {
+		case "enter":
+			return m.readNote(it.d)
+		case "e":
+			return m.startNoteEdit(it.d, viewPlans)
+		case "s", "u", "l", "d":
+			m.notice = fmt.Sprintf("%s is not a record: it can be read and edited", it.d.Path)
+			return m, nil
+		}
+	}
 	switch msg.String() {
 	case "enter":
 		return m.showSelected("read")
@@ -385,12 +477,16 @@ func (m *tuiModel) startNoteEdit(d knowledge.Document, back viewState) (tea.Mode
 		m.notice = err.Error()
 		return m, nil
 	}
-	m.edit = &recordEdit{ref: d.Path, root: root, before: raw, sum: sumBytes(raw), draft: draft, back: back, waiting: true,
+	m.edit = &recordEdit{ref: d.Path, root: root, before: raw, sum: sumBytes(raw), draft: draft, path: path, back: back, waiting: true,
 		validate: validateEditedNote,
 		apply: func(sum string, body []byte) (string, error) {
 			edited, err := replaceFileGuarded(path, sum, body)
 			if err != nil {
 				return edited, err
+			}
+			// A file of the Plans tab is not a document, so it is not ingested.
+			if !isNotePath(d.Path) {
+				return "", nil
 			}
 			if _, err := ingestDocumentFile(m.kb, d.ProjectID, root, d.Path, false); err != nil {
 				return "", fmt.Errorf("the file was written but ingesting it failed: %w", err)
@@ -398,6 +494,17 @@ func (m *tuiModel) startNoteEdit(d knowledge.Document, back viewState) (tea.Mode
 			return "", nil
 		},
 		reload: func() {
+			if !isNotePath(d.Path) {
+				if err := m.loadPlans(); err != nil {
+					m.setErr(err)
+				}
+				for i, it := range m.planList.Items() {
+					if f, ok := it.(planFileItem); ok && f.d.Path == d.Path {
+						m.planList.Select(i)
+					}
+				}
+				return
+			}
 			if err := m.loadNotes(); err != nil {
 				m.setErr(err)
 			}

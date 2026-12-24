@@ -1,11 +1,13 @@
 package cli
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -172,8 +174,8 @@ func replaceFileGuarded(path, wantSum string, draft []byte) (edited string, err 
 		return "", fmt.Errorf("reading %s: %w", path, err)
 	}
 	if sumBytes(current) != wantSum {
-		edited = strings.TrimSuffix(path, filepath.Ext(path)) + ".edited"
-		if werr := os.WriteFile(edited, draft, 0o644); werr != nil {
+		edited, werr := saveEdited(path, draft)
+		if werr != nil {
 			return "", fmt.Errorf("%w, and your version could not be saved: %v", errEditConflict, werr)
 		}
 		return edited, fmt.Errorf("%w; your version is saved as %s and the file is as it was", errEditConflict, edited)
@@ -202,6 +204,38 @@ func replaceFileGuarded(path, wantSum string, draft []byte) (edited string, err 
 		return "", fmt.Errorf("writing %s: %w", path, werr)
 	}
 	return "", nil
+}
+
+// saveEdited writes a draft beside a file as NAME.edited, or NAME-2.edited and so
+// on, without overwriting one that is there. A file that already holds exactly the
+// draft is reused. NAME.edited has no .md, so ingest never reads it.
+func saveEdited(path string, draft []byte) (string, error) {
+	stem := strings.TrimSuffix(path, filepath.Ext(path))
+	for n := 1; ; n++ {
+		name := stem + ".edited"
+		if n > 1 {
+			name = fmt.Sprintf("%s-%d.edited", stem, n)
+		}
+		f, err := os.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		if errors.Is(err, fs.ErrExist) {
+			if have, rerr := os.ReadFile(name); rerr == nil && bytes.Equal(have, draft) {
+				return name, nil
+			}
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		_, werr := f.Write(draft)
+		if cerr := f.Close(); werr == nil {
+			werr = cerr
+		}
+		if werr != nil {
+			os.Remove(name)
+			return "", werr
+		}
+		return name, nil
+	}
 }
 
 // diffContext is how many unchanged lines are shown around a change.

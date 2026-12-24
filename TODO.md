@@ -3,14 +3,15 @@
 
 ## Requested features
 
-- [ ] A "Q", capital Q, quits the program completely
+- [ ] A "Q", capital Q, quits the program completely. *Built 2026-12-24, unreleased.*
 - [ ] **Offer gomlx/compute the author's Pi 5 and Apple Silicon Mac for arm64 NEON SIMD benchmarks.** In the #44 thread the
   maintainer (Jan Pfeifer) said the missing optimisation for the Pi's Cortex-A76 is arm64 NEON SIMD (it would also help Apple
   users), that scheduling has little left to give, and that they have no Pi or Mac to develop or benchmark on. 77% of our embed
   CPU time is the portable matmul kernel (kb observation 524). The author can run benchmarks on `harvey.local` (Pi 5) and
   `macmini-rd.local` (arm64 Mac) once such a kernel exists; the offer goes in the #44 thread or a new gomlx/compute issue, which
   the author files. The work is upstream; nothing to build here. Added 2026-10-30. *2026-11-09:* not pursued unless the
-  benchmark rerun shows a problem.
+  benchmark rerun shows a problem. *2026-12-24:* semantic search left `kb` in v0.0.34, so this belongs to the
+  `semantic` experiment; its `TODO.md` does not have it yet. Remove it here once it is moved or dropped.
 - [ ] **Say whether a piece of knowledge is fact, fiction or speculation.** *Nice to have; may move to a later release (decided 2026-11-09).* Added 2026-11-01 at the author's request; no
   design yet. The knowledge base will hold non-fiction, fiction and hypothetical or speculative material side by side,
   and today nothing tells them apart: an observation, concept or source reads as a claim about the world. A story's
@@ -126,31 +127,39 @@
 
 ## GitHub
 
-- [ ] issue #7 PLans are showing up in the plans list
-      I've noticed this before but it is still present in the
-      kb 0.0.34, when looking at a project's view, the Plan
-      will always list zero even through there is a plan document
-      being used by the language model system.
-      Example, "The plan (plans/20261211-v009-bookmark-import-export-plan.md) has four phases" in my CMarkBrowser project doesn't show up
-      in the Plan's in the project view. This limits my ability to
-      actual review plans that aren't a PL record.
-  
-  https://github.com/scripting/BonBon/issues/49
-- [ ] issue #6 edit does save the edited results
-      When I used the edit option to edit a decision in my knowledge
-      base for a project the changes didn't make it back into
-      the agents directory tree and my edits were lost.
-      I was using kb 0.0.34 abf3eea
-
-- [ ] issue #3 semantic experimental module is problematic
-      I like the idea of the semantic module but it makes knowledge cgo dependent. I haven't actually used the feature much so far so I think it might be time to document the experiment then remove it so there is a better release process.
+- [ ] issue #7: plans do not show in a project's Plans list. *Fixed 2026-12-24, unreleased:* the tab also lists the
+  files in `design/` and `plans/` that are not records. Close the issue after the release. The record refining DR-0098
+  awaits the author. Not done: the key line still offers `s`, `u` and `d` on a plain file, which answer that it is not a
+  record.
+- [ ] issue #6: an edit of a decision was lost (kb 0.0.34 `abf3eea`). *Fixed 2026-12-24, unreleased:* an edit that is not
+  applied is saved as `NAME.edited`. The reported loss was not reproduced, so close the issue after the release. The
+  record refining DR-0101 point 4 awaits the author.
+- [ ] issue #3: semantic search was removed in v0.0.34 (DR-0103). Nothing left to build; close the issue on GitHub.
 - [ ] issue #4 Integrate a Markdown search engine
       I've created a Markdown search module, CMarkFind, and since the corpus of the agents tree structure is largely Markdown documents it makes sense for that to be indexed and search able. I also think it makes sense to be able to at external references the the knowledge base discoverable through search (thinking of this as an indirect memory).  The knowledge base is about curating information so integrating this makes sense.
 
+  Design it with the document search follow-ups below. It also decides whether plain `kb search` widens to any word
+  when the typed query finds little (only the removed hybrid search did that).
+
+## Next release
+
+- [ ] `CHANGES.md` has no entry for what is on `main` since v0.0.34: `kb project NAME` opens that project (issue #8), the
+  charm module upgrade, and `fountain` v1.0.6 (which moves the `go` line to 1.27.5).
+- [ ] The `kb ingest` help says "Walks PATH" and speaks only of decision records; it takes `NAME|workspace|DIR`, and a
+  name or `workspace` reads notes too.
+
 ## Follow-ups from completed items
 
+- [ ] A summary typed in the interface and not yet approved is dropped by `n`, `q`, Esc or `Q` on its review screen (from
+  reading `tui_summary.go`; not reproduced). The same kind of loss as issue #6.
 - [ ] Document search: the excerpt tier and `trust` field of DR-0091, full-text search of section text (DR-0093 `kb_text_fts`), and a `kb check-db` check for the `'document'` search entry.
 - [ ] A design or plan file edited by hand can say `status: accepted`; `kb` gates `set-status`, not the file.
+- [ ] PL-0001 phase 5: migrate the older designs and plans to records (DR-0100); it starts when the author asks. Only
+  `DS-0001` and `PL-0001` are records; the Plans tab lists the rest as plain files.
+- [ ] How another workspace, or a renamed `agents/`, is reached now that ingest reads only `agents/` (DR-0102).
+- [ ] Manual pages in sections 5 and 7: the design brief (`design/man-page-sections-design.md`) is still in discussion.
 - [ ] Story support: beats and compile (DR-0075 items 9 and 11), `kb story` in the interface, and a `story` and concept-kind line in the three skills.
 - [ ] harvey's `recallKB` does not read the provenance fields (work in harvey).
 - [ ] The author decides whether a read-only report of the copied blog abstracts (workspace DR-0010) is wanted.
+- [ ] The author decides whether the five `kind = release` observations on `clasm` and `CMTools` in the second workspace
+  are migrated to a valid kind or left (DR-0054).

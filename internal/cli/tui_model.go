@@ -452,7 +452,9 @@ func (m *tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyPressMsg:
 		// Ctrl-C quits from everywhere, typing and errors included, and writes
 		// nothing (DR-0064).
-		if isCtrlC(msg) {
+		// Q does the same from any screen that is not taking text.
+		if isCtrlC(msg) || (msg.Text == "Q" && !m.typingText()) {
+			m.keepDraft()
 			return m.quit()
 		}
 		if m.err != nil {
@@ -635,6 +637,12 @@ func (m *tuiModel) capturingText() bool {
 		return m.finding
 	}
 	return m.searching || m.state == viewRemove
+}
+
+// typingText reports whether a printable key is text just now: a field, a filter
+// or the command line.
+func (m *tuiModel) typingText() bool {
+	return m.capturingText() || m.filterTyping() || m.state == viewCommand
 }
 
 // updateError handles a key while an error is on screen: q or Enter dismisses it

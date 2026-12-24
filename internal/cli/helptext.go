@@ -110,7 +110,10 @@ on disk that is not in it, or has changed since, is counted at the top of the ta
 and i ingests the project, as {app_name} ingest NAME does. Opening
 a tab writes nothing. Enter reads a plan or a note in the pager and e edits it, as on
 the Records tab; a note can always be edited, and the edit checks only that its
-frontmatter, if it has one, still parses. Records: Browse (newest first) and Pending
+frontmatter, if it has one, still parses. The Plans tab also lists, after the
+records, the Markdown files under design/ and plans/ that are not records, marked
+"not a record". Such a file can be read and edited as a note is, and nothing is
+ingested; s, u, l and d do not apply. Records: Browse (newest first) and Pending
 (oldest first) show one line a record, in the scope {app_name} record list would
 use, and a widens it to every scope. Search opens a menu of scopes (everywhere,
 the workspace tier, one row per kind, and the project you are in); a row opens a
@@ -132,7 +135,8 @@ above the list. Observations are not read from files, and a new concept is count
 only when a record would create it. q goes back to the screen above (the project list to the
 Projects menu, a group menu to the top menu) and quits at the top menu. Esc
 cancels something in progress, such as a search being typed, and does nothing
-otherwise, so it never closes a screen. Ctrl-C quits from anywhere. A line at
+otherwise, so it never closes a screen. Ctrl-C quits from anywhere, and so does Q
+except where you are typing, where it is a capital Q. A line at
 the bottom of every screen lists the keys that apply. While you type in the
 search prompt every key is text, q included, so a term that starts with q works;
 Esc leaves the prompt, and q is a command again afterwards.
@@ -165,9 +169,12 @@ the draft with the interface suspended, and what is saved is checked: the record
 must still parse, and its id, uuid, project, kind and status must be unchanged (a
 status moves only with s, at a terminal). A draft that passes is shown as a diff of
 the file against it; y writes it to the file and ingests the directory, e opens the
-editor on the draft again, and n, q or Esc discard it. If the file changed while
-the editor was open, nothing is overwritten: the draft is saved beside it as
-NAME.edited and the screen says so. An accepted or superseded record is not edited;
+editor on the draft again, and n, q or Esc leave the file as it is. A change that
+is not applied is never thrown away: on n, q, Esc or Ctrl-C, when the write or the
+editor fails, or when the file changed while the editor was open, your version is
+saved beside the file as NAME.edited (NAME-2.edited if that is taken) and the
+screen says so. A GUI editor needs its wait flag, such as code --wait, or kb sees
+no change. An accepted or superseded record is not edited;
 supersede it with u. With neither $VISUAL nor $EDITOR set, e says so and does nothing.
 A record that is superseded has no move to make and says so before anything is
 shown. Accepting is allowed here, since the interface is a terminal.
