@@ -3,7 +3,6 @@
 
 ## Requested features
 
-- [ ] A "Q", capital Q, quits the program completely. *Built 2026-12-24, in v0.0.35.*
 - [ ] **Say whether a piece of knowledge is fact, fiction or speculation.** *Nice to have; may move to a later release (decided 2026-11-09).* Added 2026-11-01 at the author's request; no
   design yet. The knowledge base will hold non-fiction, fiction and hypothetical or speculative material side by side,
   and today nothing tells them apart: an observation, concept or source reads as a claim about the world. A story's
@@ -119,13 +118,6 @@
 
 ## GitHub
 
-- [ ] issue #7: plans do not show in a project's Plans list. *Fixed in v0.0.35:* the tab also lists the
-  files in `design/` and `plans/` that are not records. Close the issue after the release. Recorded in DR-0105. Not done: the key line still offers `s`, `u` and `d` on a plain file, which answer that it is not a
-  record.
-- [ ] issue #6: an edit of a decision was lost (kb 0.0.34 `abf3eea`). *Fixed in v0.0.35:* an edit that is not
-  applied is saved as `NAME.edited`. The reported loss was not reproduced, so close the issue after the release. The
-  record refining DR-0101 point 4 is DR-0104.
-- [ ] issue #3: semantic search was removed in v0.0.34 (DR-0103). Nothing left to build; close the issue on GitHub.
 - [ ] issue #4 Integrate a Markdown search engine
       I've created a Markdown search module, CMarkFind, and since the corpus of the agents tree structure is largely Markdown documents it makes sense for that to be indexed and search able. I also think it makes sense to be able to at external references the the knowledge base discoverable through search (thinking of this as an indirect memory).  The knowledge base is about curating information so integrating this makes sense.
 
@@ -134,6 +126,9 @@
 
 ## Follow-ups from completed items
 
+- [ ] The Plans tab's key line offers `s`, `u` and `d` on a plain file, which answer that it is not a record.
+- [ ] Release flow: `make generate` should be followed by `make build` before committing, so the manual pages carry the
+  new release hash. Make the Makefile do it, or say so in `release` preparation.
 - [ ] Document search: the excerpt tier and `trust` field of DR-0091, and a `kb check-db` check for the `'document'` search entry.
 - [ ] A design or plan file edited by hand can say `status: accepted`; `kb` gates `set-status`, not the file.
 - [ ] PL-0001 phase 5: migrate the older designs and plans to records (DR-0100); it starts when the author asks. Only
