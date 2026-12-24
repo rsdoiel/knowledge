@@ -86,7 +86,7 @@ error that says so; it is not run instead. See INTERACTIVE INTERFACE
 </dl>
 <p>A global option must precede the verb. Parsing stops at the first
 non-option argument, which is what lets a verb’s own flags through
-untouched: in “kb -json ingest DIR –dry-run”, -json is global and
+untouched: in “kb -json ingest NAME –dry-run”, -json is global and
 –dry-run belongs to ingest.</p>
 <dl>
 <dt>-debug</dt>
@@ -116,15 +116,19 @@ has changed since, is counted at the top of the tab and i ingests the
 project, as kb ingest NAME does. Opening a tab writes nothing. Enter
 reads a plan or a note in the pager and e edits it, as on the Records
 tab; a note can always be edited, and the edit checks only that its
-frontmatter, if it has one, still parses. Records: Browse (newest first)
-and Pending (oldest first) show one line a record, in the scope kb
-record list would use, and a widens it to every scope. Search opens a
-menu of scopes (everywhere, the workspace tier, one row per kind, and
-the project you are in); a row opens a prompt with that scope already
-typed, and the prompt takes what kb search takes: a scope such as
-harvey/records and then the term. The result list is titled with the
-command that does the same. kb search with no term, or with only a
-scope, opens this menu or this prompt on a terminal.</p>
+frontmatter, if it has one, still parses. The Plans tab also lists,
+after the records, the Markdown files under design/ and plans/ that are
+not records, marked “not a record”. Such a file can be read and edited
+as a note is, and nothing is ingested; s, u, l and d do not apply.
+Records: Browse (newest first) and Pending (oldest first) show one line
+a record, in the scope kb record list would use, and a widens it to
+every scope. Search opens a menu of scopes (everywhere, the workspace
+tier, one row per kind, and the project you are in); a row opens a
+prompt with that scope already typed, and the prompt takes what kb
+search takes: a scope such as harvey/records and then the term. The
+result list is titled with the command that does the same. kb search
+with no term, or with only a scope, opens this menu or this prompt on a
+terminal.</p>
 <p>Keys: the arrow keys or j and k move; Enter opens; / filters the list
 in front of you as you type (Enter keeps the filter, Esc clears it); S
 searches, with the scope of the screen you are on (a project’s tabs
@@ -140,10 +144,11 @@ counted only when a record would create it. q goes back to the screen
 above (the project list to the Projects menu, a group menu to the top
 menu) and quits at the top menu. Esc cancels something in progress, such
 as a search being typed, and does nothing otherwise, so it never closes
-a screen. Ctrl-C quits from anywhere. A line at the bottom of every
-screen lists the keys that apply. While you type in the search prompt
-every key is text, q included, so a term that starts with q works; Esc
-leaves the prompt, and q is a command again afterwards.</p>
+a screen. Ctrl-C quits from anywhere, and so does Q except where you are
+typing, where it is a capital Q. A line at the bottom of every screen
+lists the keys that apply. While you type in the search prompt every key
+is text, q included, so a term that starts with q works; Esc leaves the
+prompt, and q is a command again afterwards.</p>
 <p>u cuts a link: on a project’s Concepts tab it unlinks the selected
 concept from the project, and on an observation it lists the
 observation’s concept and source links to pick one. Either asks for the
@@ -174,10 +179,13 @@ suspended, and what is saved is checked: the record must still parse,
 and its id, uuid, project, kind and status must be unchanged (a status
 moves only with s, at a terminal). A draft that passes is shown as a
 diff of the file against it; y writes it to the file and ingests the
-directory, e opens the editor on the draft again, and n, q or Esc
-discard it. If the file changed while the editor was open, nothing is
-overwritten: the draft is saved beside it as NAME.edited and the screen
-says so. An accepted or superseded record is not edited; supersede it
+directory, e opens the editor on the draft again, and n, q or Esc leave
+the file as it is. A change that is not applied is never thrown away: on
+n, q, Esc or Ctrl-C, when the write or the editor fails, or when the
+file changed while the editor was open, your version is saved beside the
+file as NAME.edited (NAME-2.edited if that is taken) and the screen says
+so. A GUI editor needs its wait flag, such as code –wait, or kb sees no
+change. An accepted or superseded record is not edited; supersede it
 with u. With neither $VISUAL nor $EDITOR set, e says so and does
 nothing. A record that is superseded has no move to make and says so
 before anything is shown. Accepting is allowed here, since the interface
@@ -271,12 +279,14 @@ the text area the section’s text is shown under the box. An empty or
 unchanged text is refused. Then it is shown above its source, the whole
 summary in a pane that scrolls (Tab moves j and k between the summary
 and the source), and y saves it as written by a person and promotes it;
-e writes it again; n, q and Esc leave with nothing done, and what was
-approved earlier stays. A section that already has a draft starts at the
-second step, so a draft is read beside its source before it is promoted,
-and promoted as it is keeps its author. A gist is written from the
-document’s sections in order. The promote is a person’s act at a
-terminal (DR-0070), which being here meets.</p>
+e writes it again; n, q and Esc leave the section unchanged, and what
+was approved earlier stays. A summary you wrote and did not approve is
+saved beside the document as NAME.section-ID.edited. A section that
+already has a draft starts at the second step, so a draft is read beside
+its source before it is promoted, and promoted as it is keeps its
+author. A gist is written from the document’s sections in order. The
+promote is a person’s act at a terminal (DR-0070), which being here
+meets.</p>
 <p>: opens a command line on the menus and the browsing screens: type
 any command as you would at the shell (the leading kb is optional) and
 press Enter. The line is run by the command line’s own code, and what

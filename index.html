@@ -107,12 +107,14 @@ values are shown and <code>y</code> confirms.</li>
 note): the file is copied to a draft and opened in <code>$VISUAL</code>
 or <code>$EDITOR</code>, the draft is checked and shown as a diff, and
 <code>y</code> writes it to the file and ingests it again. A change made
-to the file meanwhile is never overwritten: your version is saved beside
-it as <code>NAME.edited</code>. An accepted record is superseded, not
+to the file meanwhile is never overwritten, and an edit you do not apply
+is not thrown away: your version is saved beside the file as
+<code>NAME.edited</code>. An accepted record is superseded, not
 edited.</li>
 <li><em>Plans and Notes</em> (a project’s <code>p</code> and
 <code>N</code> tabs, beside Observations, Concepts and Records): a
-project’s designs and plans, and its documents under
+project’s designs and plans (records first, then the plan and design
+files that are not records), and its documents under
 <code>notes/</code>. What is on disk and not yet ingested is marked on
 the project list and the tabs; <code>i</code> ingests the project
 (<code>kb ingest NAME</code>) and <code>I</code> on the project list the
@@ -219,24 +221,21 @@ skills that wrap the verbs (<code>setup-knowledge-base</code>,
 <code>~/.claude/skills</code>.</p>
 <h2 id="release-notes">Release Notes</h2>
 <ul>
-<li>version: 0.0.34</li>
+<li>version: 0.0.35</li>
 <li>status: active</li>
-<li>released: 2026-12-07</li>
+<li>released: 2026-12-24</li>
 </ul>
-<p><code>kb ingest</code> takes a project name or <code>workspace</code>
-(<code>kb ingest harvey</code>, <code>kb ingest workspace</code>) and
-reads that part of the <code>agents/</code> tree, notes included. The
-interface marks what is not yet ingested, <code>i</code> ingests a
-project and <code>I</code> the workspace, Tab and the arrows step
-through a project’s tabs, and projects are listed alphabetically.
-Requires fountain 1.0.5.</p>
-<p>Upgrading: <code>kb ingest</code> reads only the workspace’s
-<code>agents/</code> directory, and a directory outside it is exit 2.
-Semantic search is removed (<code>kb search -semantic</code> and
-<code>-hybrid</code>, <code>kb embed</code>, <code>kb model</code>, the
-nested <code>semantic</code> module); it continues as the separate
-<code>semantic</code> experiment, and plain <code>kb search</code> is
-unchanged. See <a href="CHANGES.html">CHANGES.md</a>.</p>
+<p><code>kb search /text QUESTION</code> searches the text of the
+Markdown and Fountain files under <code>agents/</code>, ingested or not,
+one section at a time. <code>Q</code> quits the interface from any
+screen, the Plans tab also lists plans and designs that are not records,
+<code>kb project NAME</code> opens that project, and edits and summaries
+that are not applied are saved to a file instead of lost. Requires
+fountain 1.0.6 and Go 1.27.5.</p>
+<p>Upgrading: <code>kb ingest</code> takes <code>workspace</code> or a
+project’s name, not a directory (a path is exit 2), and no longer reads
+<code>agents/tmp</code>. Run <code>kb ingest workspace</code> once to
+fill the text index. See <a href="CHANGES.html">CHANGES.md</a>.</p>
 <p>v0.0.33 (2026-11-29): The interface is a place to author as well as
 review. <code>e</code> edits a proposed record, a plan or a note in
 <code>$VISUAL</code> or <code>$EDITOR</code> on a draft copy, checks it,

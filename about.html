@@ -19,17 +19,16 @@
 </nav>
 <section id="main-content">
 <h1 id="about-this-software">About this software</h1>
-<h2 id="knowledge-0.0.34">knowledge 0.0.34</h2>
-<p>Prerelease. kb ingest takes a project name or workspace and reads
-that part of the agents tree, notes included; the interface marks what
-is not yet ingested, i ingests a project and I the workspace, and Tab
-and the arrows step through a project’s tabs. Projects are listed
-alphabetically. Breaking: kb ingest reads only the workspace’s agents
-directory (a directory outside it is exit 2), and semantic search is
-removed (kb search -semantic and -hybrid, kb embed, kb model, and the
-nested semantic module), continuing as the separate semantic experiment.
-Plain kb search is unchanged. Requires fountain 1.0.5. Documents are
-still found by title, description and headings, not by section text.</p>
+<h2 id="knowledge-0.0.35">knowledge 0.0.35</h2>
+<p>Prerelease. kb search /text searches the text of the Markdown and
+Fountain files under agents/, ingested or not, one section at a time. Q
+quits the interface from any screen, the Plans tab also lists plans and
+designs that are not records, and kb project NAME opens that project.
+Edits and summaries that are not applied are saved to a file instead of
+lost. Breaking: kb ingest takes workspace or a project’s name, not a
+directory (a path is exit 2), and no longer reads agents/tmp. After
+upgrading run kb ingest workspace once to fill the text index. Requires
+fountain 1.0.6 and Go 1.27.5.</p>
 <h2 id="authors">Authors</h2>
 <ul>
 <li><a href="https://orcid.org/0000-0003-0900-6903">R. S. Doiel</a></li>
@@ -70,13 +69,13 @@ Tracker</a></li>
 </ul>
 <h2 id="programming-languages">Programming languages</h2>
 <ul>
-<li>Go &gt;= 1.27.4</li>
+<li>Go &gt;= 1.27.5</li>
 </ul>
 <h2 id="software-requirements">Software Requirements</h2>
 <ul>
-<li>Go &gt;= 1.27.4</li>
+<li>Go &gt;= 1.27.5</li>
 <li>gopkg.in/yaml.v3 &gt;= 3.0.1</li>
-<li>github.com/rsdoiel/fountain &gt;= 1.0.5</li>
+<li>github.com/rsdoiel/fountain &gt;= 1.0.6</li>
 <li>git &gt;= 2.0 (runtime, for kb document frontmatter’s provenance
 detection)</li>
 </ul>
